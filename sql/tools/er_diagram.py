@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Generate the final ER (Chen) and relational diagrams from sql/create.sql (task DOC-2, decision B13).
+"""Generate the relational diagrams from sql/create.sql (task DOC-2, decision B13).
+
+The final ER is the ERDPlus diagram in docs/img/er/erdplus/ (task DOC-6), checked against create.sql by
+sql/tools/erdplus_check.py. The Chen pictures this script used to draw are no longer produced; the
+classification below is still used for the coverage table.
 
     python sql/tools/er_diagram.py            # parse create.sql, write .dot, render .svg and .png
     python sql/tools/er_diagram.py --no-render  # only the .dot files and the coverage table
@@ -391,9 +395,6 @@ def main():
     jobs = [('relational', relational_dot(tables, title='MDMS-Cy relational diagram (all %d tables)' % len(tables)), ['-Gdpi=90'])]
     for key, label, names in AREAS:
         jobs.append(('relational-' + key, relational_dot(tables, set(names), title='Relational diagram: ' + label), ['-Gdpi=115']))
-    jobs.append(('er-chen', chen_dot(tables, kinds, None, 0, 'neato', 'MDMS-Cy ER diagram (Chen), overview with key attributes'), ['-Gdpi=90']))
-    for key, label, names in AREAS:
-        jobs.append(('er-chen-' + key, chen_dot(tables, kinds, set(names), 4, 'neato', 'ER diagram (Chen): ' + label), ['-Gdpi=115']))
     digest = hashlib.sha256()
     for name, dot, extra in jobs:
         path = os.path.join(OUT, name + '.dot')
@@ -406,26 +407,15 @@ def main():
         print('wrote', name)
     print('dot sources sha256:', digest.hexdigest())
 
-    # coverage: every table must be found in the relational dot and somewhere in the Chen dots
-    chen_text = ''.join(open(os.path.join(OUT, n + '.dot'), encoding='utf-8').read() for n, _, _ in jobs if n.startswith('er-chen'))
+    # coverage: every table must be found in the relational dot
     rel_text = open(os.path.join(OUT, 'relational.dot'), encoding='utf-8').read()
-    rows = ['| Table | Chen shape | In relational | In Chen |', '|---|---|---|---|']
+    rows = ['| Table | Shape in ER terms | In relational |', '|---|---|---|']
     bad = 0
+    names = {'entity': 'entity', 'weak': 'weak entity', 'relationship': 'M:N relationship', 'multivalued': 'multivalued attribute'}
     for n, t in tables.items():
-        k = kinds[n]
-        if k in ('entity', 'weak'):
-            found = ' e_%s [' % n in chen_text
-            shape = 'weak entity' if k == 'weak' else 'entity'
-        elif k == 'relationship':
-            found = ' r_%s [' % n in chen_text
-            shape = 'M:N relationship'
-        else:
-            col = next(c[0] for c in t.cols if c[0] not in t.fks[0]['cols'])
-            found = ' a_%s_%s [' % (t.fks[0]['parent'], col) in chen_text
-            shape = 'multivalued attribute of ' + t.fks[0]['parent']
         inrel = ' t_%s [' % n in rel_text
-        bad += (not found) + (not inrel)
-        rows.append('| `%s` | %s | %s | %s |' % (n, shape, 'yes' if inrel else 'NO', 'yes' if found else 'NO'))
+        bad += not inrel
+        rows.append('| `%s` | %s | %s |' % (n, names.get(kinds[n], kinds[n]), 'yes' if inrel else 'NO'))
     with open(os.path.join(OUT, 'coverage.md'), 'w', encoding='utf-8', newline='\n') as fh:
         fh.write('\n'.join(rows) + '\n')
     counts = {}

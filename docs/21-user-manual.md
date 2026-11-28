@@ -479,13 +479,14 @@ The order below touches every ★ function once and keeps the data consistent be
 
 ## 14. Final ER and data dictionary
 
-- **Final ER diagram (Chen)** and **relational diagram**, redrawn from the final `create.sql` (task DOC-2):
+- **Final ER diagram** (ERDPlus, task DOC-6), checked against the final `create.sql`, and the **relational diagram**
+  drawn from `create.sql` (task DOC-2). The ER in three readable parts, notation and explanation are in
+  [22-er-diagram.md](22-er-diagram.md); the editable file is `docs/img/er/erdplus/mdms-er-final.erdplus`.
 
-  ![Final ER diagram](img/er/er-chen.png)
+  ![Final ER diagram](img/er/erdplus/er-preview.png)
 
   ![Relational diagram](img/er/relational.png)
 
-  *(If the images do not show, DOC-2 is not merged yet: the files are `docs/img/er/er-chen.png` and `docs/img/er/relational.png`.)*
 - **Data dictionary:** every table and column explained in [20-data-dictionary.md](20-data-dictionary.md).
 - Schema overview: [04-database-schema.md](04-database-schema.md).
 
