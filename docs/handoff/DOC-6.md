@@ -1,24 +1,27 @@
-# Handoff: DOC-6 ERDPlus version of the final ER
+# Handoff: DOC-6 Final ER in ERDPlus
 
 Lock: free
 
 Branch: task/DOC-6-erdplus-final
 Doc: docs/22-er-diagram.md
-Status: finished (in review)
+Status: finished (in review), PR #51
 
 ## Next step
-Review the PR (open the pictures; optionally import the .erdplus file in ERDPlus). After a schema change, edit the diagram
-in ERDPlus, export it again (Diagrams → open → Download image) and replace the files in `docs/img/er/erdplus/`.
+Review and merge PR #51. Then rebuild the printed documents and the zip on `main`: `python sql/tools/make_zip.py`
+(the user manual includes doc 22).
 
 ## Done so far
-- 2026-11-28: corrected the team's ERDPlus ER to the final schema and the professor's changes, laid it out (no overlaps,
-  no line through a shape), exported the picture, cut three area pictures, added the section to doc 22, fixed the CREATES
-  sentence (an admin creates operator accounts). Files: `docs/img/er/erdplus/*`, `docs/22-er-diagram.md`.
+- 2026-11-28: the team decided the final ER is the ERDPlus diagram, not the generated Chen pictures. The team's ERDPlus ER
+  was corrected to the final schema and the professor's changes, and laid out (no overlaps, no line through a shape).
+  `READING_EDIT` was fixed (identified by meter and OBIS code, partial keys IntervalStart and EditNo). New check
+  `sql/tools/erdplus_check.py` (56/56, 0 problems). `er_diagram.py` no longer draws Chen pictures (deleted from
+  `docs/img/er/`); the relational pictures are unchanged. Doc 22 rewritten around the ERDPlus diagram; manual §14 shows it.
 
 ## Blockers / open questions
-- The relational schema in ERDPlus (`mdms-er-Relational Schema` in the account) is from Phase A and was not redone;
-  doc 22 already has the relational diagram from `er_diagram.py`.
+- The relational schema in the ERDPlus account (`mdms-er-Relational Schema`) is from Phase A and was not redone; doc 22 uses
+  the relational diagram from `er_diagram.py`.
 
 ## How to test
-Open docs/22-er-diagram.md on GitHub and check the four links and the preview picture. Import
-`docs/img/er/erdplus/mdms-er-final.erdplus` at erdplus.com (Diagrams → Import): 47 entities, 86 relationships.
+`python sql/tools/erdplus_check.py` prints `problems: 0`. `python sql/tools/er_diagram.py --no-render` prints
+`coverage problems: 0` and leaves the relational `.dot` files unchanged. Open doc 22 on GitHub and check the pictures.
+Import `docs/img/er/erdplus/mdms-er-final.erdplus` at erdplus.com (Diagrams → Import).
