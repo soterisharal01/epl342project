@@ -57,6 +57,43 @@ By area, easier to read ([users](img/er/relational-users.svg), [meters](img/er/r
 [![Relational field](img/er/relational-field.png)](img/er/relational-field.svg)
 [![Relational grid](img/er/relational-grid.png)](img/er/relational-grid.svg)
 
+### ERDPlus version (editable)
+
+The same model as an ERDPlus diagram, for anyone who wants to open it, move things around or show it live. It is the team's
+earlier ERDPlus ER (Phase A layout), corrected by an AI session (Claude) to match the final `create.sql` and the professor's
+four changes, then laid out again in ERDPlus. It is not produced by `er_diagram.py`, so after a schema change it must be edited
+by hand in ERDPlus (or this file replaced).
+
+- [docs/img/er/erdplus/mdms-er-final.erdplus](img/er/erdplus/mdms-er-final.erdplus): open it at erdplus.com → **Diagrams** →
+  **Import** → choose the file. 47 entities, 86 relationships, 227 attributes, 11 notes.
+- Pictures exported with ERDPlus **Download image**: [whole diagram](img/er/erdplus/er-full.png) (12574 × 6272 px, zoom in to read),
+  and three area pictures: [users, geography and billing](img/er/erdplus/er-area-users-billing.png),
+  [field work and meters](img/er/erdplus/er-area-field-meters.png),
+  [grid, readings and VEE](img/er/erdplus/er-area-grid-readings.png).
+
+[![ERDPlus ER, whole diagram](img/er/erdplus/er-preview.png)](img/er/erdplus/er-full.png)
+
+Notation (ERDPlus): rectangle = entity, double rectangle = weak entity, diamond = relationship, double diamond = identifying
+relationship, oval = attribute (underlined = key, double oval = multivalued). The marks at each end of a line are read across the
+relationship: bar = one, crow's foot = many, circle = optional, double bar = exactly one. The three recursive relationships carry
+the role of each line next to it: `CREATES` admin (0,1) / operator (0,M), `APPROVES` operator (0,1) / technician (0,M),
+`PARENT_OF` parent (0,1) / child (0,M). For example, "parent (0,1)" means a transformer has at most one parent.
+
+What was corrected in the earlier ERDPlus ER:
+
+- The seven role entities and their IS_* relationships are gone: one `USER_ACCOUNT` with the attribute `Role`, the role
+  columns as optional attributes, and every relationship that pointed to a role entity now points to `USER_ACCOUNT`.
+- The network tree is `PARENT_OF` on `TRANSFORMER` (one geofence per transformer, `GEOFENCE.Level` removed); the aggregates and
+  the current state are `TRANSFORMER_AGGREGATE` (with `ComputedAt`) and `TRANSFORMER_CURRENT_STATE`.
+- `READING` became `RAW_READING` (`VeeStatus`, no `UsedValue`) and the weak entity `VALIDATED_READING` was added (identified by
+  meter, OBIS code and `IntervalStart`, finalized in a `VEE_RUN`).
+- `GDPR_REQUEST` got `RequestType`; `REQUESTS_ERASURE` became `REQUESTS_GDPR`.
+- `CREATES` is optional on the creator side, because `CreatedBy` is NULL for every role except Operator.
+
+Checks done on 28/11: every table, column and foreign key of `create.sql` has its entity, attribute or relationship in the
+diagram, and the other way round (`READING_EDIT` is drawn as a weak entity of `RAW_READING`). Layout, measured in ERDPlus:
+no two shapes overlap and no line crosses a shape or a label it does not connect to (lines may still cross each other).
+
 ## The entities and relationships in words
 
 **Users and companies.** `USER_ACCOUNT` is one entity for every login. Its attribute `Role` has 8 values (Admin, Operator,
@@ -64,7 +101,7 @@ Consumer, Technician, DSO, TSO, Supplier, Aggregator); one username has exactly 
 (`RawRetentionMonths`, `BirthDate`, `Photo`, `ApprovalStatus`, `SupplierID`, ...) are optional attributes that a row CHECK ties to the
 role. The diagram keeps plain ER (no ISA triangle, decision D32 of Phase A). Relationships that only one role can take part in
 (a technician is `ASSIGNED_TO` a task, a TSO `ORDERED_BY` a shed order) are drawn to `USER_ACCOUNT`; the stored procedure checks
-the role. `USER_ACCOUNT` has two recursive relationships: `CREATES` (an operator creates accounts) and `APPROVES` (a technician is
+the role. `USER_ACCOUNT` has two recursive relationships: `CREATES` (an admin creates operator accounts; `CreatedBy` is set only for operators) and `APPROVES` (a technician is
 approved by an operator). `WORKS_FOR_SUPPLIER` and `WORKS_FOR_AGGREGATOR` link a supplier or aggregator login to its company
 (`SUPPLIER`, `AGGREGATOR`; exactly one of them for those roles). `CONSUMER_NOTIFICATION_CHANNEL` (Email, SMS) is a multivalued
 attribute of the account.
