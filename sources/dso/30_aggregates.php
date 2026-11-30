@@ -51,7 +51,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 page_header('Aggregates');
 $today = gmdate('Y-m-d');
-$type  = in_array($_GET['type'] ?? 'Day', ['Day', 'Month', 'Year'], true) ? $_GET['type'] : 'Day';
+$type  = $_GET['type'] ?? 'Day';
+if (!in_array($type, ['Day', 'Month', 'Year'], true)) { $type = 'Day'; }
 ?>
 <p class="muted">Τα aggregates είναι <strong>τελικά</strong>: η δεύτερη κλήση για την ίδια ημέρα δεν γράφει τίποτα.
   Αθροίζονται μόνο οι σωρευτικοί κωδικοί 1.8.0 και 2.8.0. Μήνας/έτος χτίζονται στην τελευταία ημέρα τους ή με force.</p>
