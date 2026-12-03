@@ -9,4 +9,3 @@ The task's PR deletes its row, so finished tasks disappear when merged.
 
 | Task | Branch | Claimed at (UTC) | Plan |
 |---|---|---|---|
-| DEMO-1 | task/DEMO-1-ready-state | 2026-12-03 13:39 | ready-to-demo DB state required for the exam (course announcement) |

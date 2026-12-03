@@ -49,6 +49,13 @@ Loads **after** `data/small/00_base.sql`. All IDENTITY IDs start at 100000. User
 
 Import = run `sql/import.sql` in SSMS (`BULK INSERT` on the department server cannot see our files). Decisions B8, B9.
 
+## Ready-to-demo state: `data/demo/40_ready_to_demo.sql` (DEMO-1)
+
+Runs only in the release build, after `import.sql` ([23](23-release.md)). It adds the scenarios the course announcement requires for the
+live exam (prosumer login, GDPR request awaiting the Admin, meter older than a year, pending workflows, failed packets) by calling the real
+procedures wherever possible. Details, audit table and logins: [25](25-ready-to-demo.md). Size: about 3,000 raw + 3,000 validated rows,
+446 aggregates, 31 packets, 2 users, 3 meters (well under 1 MB). Its rows get IDs from 100000 up like the large set; `verify_release.sql` counts them.
+
 ## `sql/select.sql`: queries for the examiner (REL-5, DAT-5)
 
 Read-only, not part of the build. Run it in SSMS on a database that has the build and a data set loaded; every

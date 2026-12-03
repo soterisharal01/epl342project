@@ -44,6 +44,7 @@ Details: [docs/03-workflow.md](docs/03-workflow.md). The AI's exact procedure: [
 | 22 | [ER and relational diagrams](docs/22-er-diagram.md) | Final Chen ER and relational diagram, generated from create.sql | Written |
 | 23 | [Release](docs/23-release.md) | Demo database build, web deploy, smoke test, `12.zip` checklist | Pack ready, needs the human |
 | 24 | [Demo script](docs/24-demo-script.md) | 30-minute demo, presenters, fallbacks, professor questions | Pack ready, to rehearse |
+| 25 | [Ready-to-demo state](docs/25-ready-to-demo.md) | Scenarios and logins the database holds for the live exam, packets to paste, audit | Built, to run |
 | — | [Session note](docs/next-session.md) | Where the last session stopped, what to do next | Live |
 | — | [Task board](docs/tasks.md) | Every task, its status and dependencies | Live |
 | — | [Handoff notes](docs/handoff/) | One note per in-progress task (on its branch) | Live |

@@ -12,18 +12,19 @@ FROM sys.database_files WHERE type_desc = 'ROWS';
 SELECT CASE WHEN actual_state_desc = 'OFF' THEN 'OK query store off' ELSE 'FAIL query store ' + actual_state_desc END AS QueryStore
 FROM sys.database_query_store_options;
 
--- 3. Row counts: expected = rows of the large set (docs/13-data-sets.md).
+-- 3. Row counts: expected = rows of the large set (docs/13-data-sets.md) + the rows data/demo/40_ready_to_demo.sql adds with IDs >= 100000
+--    (DEMO-1: +2 users, +4 premises, +3 meters, +6 invoices, +4 payments, +3,072 raw and validated rows, +446 meter aggregates, +31 packets).
 SELECT t.Name, t.Expected, t.Actual, CASE WHEN t.Actual = t.Expected THEN 'OK' ELSE 'FAIL' END AS Verdict
 FROM (
-  SELECT 'USER_ACCOUNT (large)' AS Name, 1025 AS Expected, (SELECT COUNT(*) FROM USER_ACCOUNT WHERE UserID >= 100000) AS Actual UNION ALL
-  SELECT 'PREMISE (large)' AS Name, 1100 AS Expected, (SELECT COUNT(*) FROM PREMISE WHERE PremiseID >= 100000) AS Actual UNION ALL
-  SELECT 'METER (large)' AS Name, 1000 AS Expected, (SELECT COUNT(*) FROM METER WHERE MeterID >= 100000) AS Actual UNION ALL
-  SELECT 'INVOICE (large)' AS Name, 2400 AS Expected, (SELECT COUNT(*) FROM INVOICE WHERE InvoiceID >= 100000) AS Actual UNION ALL
-  SELECT 'PAYMENT (large)' AS Name, 1600 AS Expected, (SELECT COUNT(*) FROM PAYMENT WHERE PaymentID >= 100000) AS Actual UNION ALL
-  SELECT 'RAW_READING (large meters)' AS Name, 30912 AS Expected, (SELECT COUNT(*) FROM RAW_READING WHERE MeterID >= 100000) AS Actual UNION ALL
-  SELECT 'VALIDATED_READING (large)' AS Name, 30912 AS Expected, (SELECT COUNT(*) FROM VALIDATED_READING WHERE MeterID >= 100000) AS Actual UNION ALL
-  SELECT 'METER_AGGREGATE (large)' AS Name, 322 AS Expected, (SELECT COUNT(*) FROM METER_AGGREGATE WHERE MeterID >= 100000) AS Actual UNION ALL
-  SELECT 'TELEMETRY_PACKET (large)' AS Name, 280 AS Expected, (SELECT COUNT(*) FROM TELEMETRY_PACKET WHERE PacketID >= 100000) AS Actual UNION ALL
+  SELECT 'USER_ACCOUNT (large)' AS Name, 1027 AS Expected, (SELECT COUNT(*) FROM USER_ACCOUNT WHERE UserID >= 100000) AS Actual UNION ALL
+  SELECT 'PREMISE (large)' AS Name, 1104 AS Expected, (SELECT COUNT(*) FROM PREMISE WHERE PremiseID >= 100000) AS Actual UNION ALL
+  SELECT 'METER (large)' AS Name, 1003 AS Expected, (SELECT COUNT(*) FROM METER WHERE MeterID >= 100000) AS Actual UNION ALL
+  SELECT 'INVOICE (large)' AS Name, 2406 AS Expected, (SELECT COUNT(*) FROM INVOICE WHERE InvoiceID >= 100000) AS Actual UNION ALL
+  SELECT 'PAYMENT (large)' AS Name, 1604 AS Expected, (SELECT COUNT(*) FROM PAYMENT WHERE PaymentID >= 100000) AS Actual UNION ALL
+  SELECT 'RAW_READING (large meters)' AS Name, 33984 AS Expected, (SELECT COUNT(*) FROM RAW_READING WHERE MeterID >= 100000) AS Actual UNION ALL
+  SELECT 'VALIDATED_READING (large)' AS Name, 33984 AS Expected, (SELECT COUNT(*) FROM VALIDATED_READING WHERE MeterID >= 100000) AS Actual UNION ALL
+  SELECT 'METER_AGGREGATE (large)' AS Name, 768 AS Expected, (SELECT COUNT(*) FROM METER_AGGREGATE WHERE MeterID >= 100000) AS Actual UNION ALL
+  SELECT 'TELEMETRY_PACKET (large)' AS Name, 311 AS Expected, (SELECT COUNT(*) FROM TELEMETRY_PACKET WHERE PacketID >= 100000) AS Actual UNION ALL
   SELECT 'Base users (UserID < 1000)' AS Name, 10 AS Expected, (SELECT COUNT(*) FROM USER_ACCOUNT WHERE UserID < 1000) AS Actual
 ) AS t;
 
