@@ -9,3 +9,4 @@ The task's PR deletes its row, so finished tasks disappear when merged.
 
 | Task | Branch | Claimed at (UTC) | Plan |
 |---|---|---|---|
+| MAP-1 | task/MAP-1-realistic-map | 2026-12-03 13:52 | realistic coordinates in free areas only, Greek/English map labels, readable markers |
