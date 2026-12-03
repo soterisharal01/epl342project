@@ -569,7 +569,7 @@ assert all(u[13] == 'Approved' and u[15] == 2 and u[14] and u[11] and u[12] for 
 # MAP-1: nothing in the occupied area or in the sea (geo.py). Leaf/substation/district boxes, every transformer, premise, meter.
 for k, (key, nm, b) in PL.BASE_LEAVES.items():
     GEOM.check_box(f'base leaf {k}', b, land=False)
-GEOM.check_box('base district 2', base_geo[2], land=False)
+GEOM.check_box_centre('base district 2', base_geo[2])
 
 
 def fine_box(what, b):
@@ -598,7 +598,7 @@ for g in GEO:
         GEOM.check_box(f'geofence {g[0]} {g[1]}', g[2:], land=False)
         fine_box(f'geofence {g[0]} {g[1]}', g[2:])
     else:
-        GEOM.check_box(f'geofence {g[0]} {g[1]}', g[2:], land=False)   # district/substation boxes may reach into the sea
+        GEOM.check_box_centre(f'geofence {g[0]} {g[1]}', g[2:])   # district/substation boxes are bounding rectangles: centre only
 for k, (key, nm, b) in PL.BASE_LEAVES.items():
     fine_box(f'base leaf {k}', b)
 # the TSO tests add a leaf in 34.70-34.72 N, 33.05-33.07 E under Limassol and locate points in it: keep large leaves out of it

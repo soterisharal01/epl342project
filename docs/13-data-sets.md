@@ -60,8 +60,9 @@ takes the closest compact cluster. The generators read the snapshot offline, so 
 Coordinates are stored with 4 decimals (about 10 m). Buildings and coastline: (c) OpenStreetMap contributors, ODbL
 (https://www.openstreetmap.org/copyright).
 
-**Assertions** (`large.py`, `base.py`, with `geo.py` + `osmgeo.py`): every box corner and centre is outside the coarse occupied-area
-polygon; every leaf box has all corners and at least 90% of a 10 x 10 grid on land per the **fine OSM coastline**
+**Occupied area and buffer zone.** `data/gen/cyprus_zones.json` (also `sources/lib/cyprus_zones.js` for the map, 53 KB) holds accurate OpenStreetMap polygons: the Northern Cyprus boundary (relation 2514541, its sea part replaced by the OSM coastline) and the United Nations Buffer Zone (relation 3263909), simplified to about 45 m (tools in `data/gen/zones_tools/`). Natural Earth 10m (public domain) was compared but its Northern Cyprus polygon has only 193 vertices, too coarse at city zoom. The generators require every leaf box corner, transformer, premise and meter to be outside **both** the occupied area and the buffer zone (district and substation boxes are bounding rectangles: only their centre is checked). The map draws the occupied area hatched grey («Περιοχές υπό τουρκική κατοχή») and the buffer zone as a light blue band («Νεκρή ζώνη (ΟΗΕ)»). (c) OpenStreetMap contributors, ODbL.
+
+**Assertions** (`large.py`, `base.py`, with `geo.py` + `osmgeo.py`): every leaf box corner is outside the occupied area and the buffer zone; every leaf box has all corners and at least 90% of a 10 x 10 grid on land per the **fine OSM coastline**
 (`data/gen/osm_coast.json`); every transformer, premise and meter is on land, at least 100 m from the coast, outside the occupied
 area and within 30 m of a snapshot building centroid; premises are on distinct buildings; leaf boxes are pairwise disjoint and nested.
 
@@ -76,7 +77,7 @@ area and within 30 m of a snapshot building centroid; premises are on distinct b
 Some centres were moved by `fetch_relocate.py` to the densest nearby square, so a leaf is "the neighbourhood around" its name, not the exact
 village centre. The three new districts hang under the root and are appended after the old IDs, so **no existing ID changed**; row counts are the same except the three
 district rows (47 geofences/transformers). Only three parishes exist in the base data; premises of Larnaca, Paphos and Famagusta use parish 3.
-Base data (coordinates only, `base.py`): geofence 2 narrowed to the free Nicosia part; base leaf 6 "Λεμεσός Κέντρο" moved from the sea/port area to
+Base data (coordinates only, `base.py`): base leaf 4 Aglantzia box 35.13-35.16 N, 33.37-33.40 E (its east corner was in the buffer zone); T-NIC (transformer 2) on a real building in south Nicosia near 35.157, 33.345 instead of on the Green Line; geofence 2 narrowed to the free Nicosia part; base leaf 6 "Λεμεσός Κέντρο" moved from the sea/port area to
 inland Limassol; premises 1-5, meters 1-5 and transformers 1-6 snapped to real buildings. The root geofence 1 stays the island envelope (exempt from the box check).
 `sql/tests/test_tso.sql` locates meter 3 at its new coordinates. Visual checks at street zoom: `docs/img/map-check-*.png`.
 

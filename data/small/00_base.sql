@@ -152,7 +152,7 @@ INSERT GEOFENCE (GeofenceID, Name, MinLat, MinLon, MaxLat, MaxLon) VALUES
   (1, N'Κύπρος', 34.5, 32.2, 35.75, 34.6),
   (2, N'Επαρχία Λευκωσίας', 35.0, 33.28, 35.17, 33.45),
   (3, N'Επαρχία Λεμεσού', 34.62, 32.95, 34.76, 33.15),
-  (4, N'Αγλαντζιά LV', 35.13, 33.37, 35.16, 33.41),
+  (4, N'Αγλαντζιά LV', 35.13, 33.37, 35.16, 33.4),
   (5, N'Άγιος Αντώνιος LV', 35.16, 33.36, 35.17, 33.374),
   (6, N'Λεμεσός Κέντρο LV', 34.69, 33.016, 34.705, 33.034);
 SET IDENTITY_INSERT GEOFENCE OFF;
@@ -160,7 +160,7 @@ SET IDENTITY_INSERT GEOFENCE OFF;
 SET IDENTITY_INSERT TRANSFORMER ON;
 INSERT TRANSFORMER (TransformerID, Name, Latitude, Longitude, GeofenceID, ParentTransformerID) VALUES
   (1, N'T-ROOT Κύπρος', 35.1024, 33.3124, 1, NULL),
-  (2, N'T-NIC Λευκωσία', 35.1681, 33.3649, 2, 1),
+  (2, N'T-NIC Λευκωσία', 35.1559, 33.3286, 2, 1),
   (3, N'T-LIM Λεμεσός', 34.7001, 33.029, 3, 1),
   (4, N'T-NIC-AGL', 35.1435, 33.3919, 4, 2),
   (5, N'T-NIC-AGA', 35.1651, 33.3669, 5, 2),

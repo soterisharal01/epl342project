@@ -6,7 +6,7 @@ building snapshot data/gen/osm_buildings.json (see fetch_osm.py); a leaf square 
 H = 0.0067                         # half side of the square in which a leaf takes its buildings (about 1.5 km)
 # base leaves (ids 4, 5, 6 in 00_base.sql): key, centre, fixed box (the TSO tests rely on the 4/5 edge at 35.16, 33.37)
 BASE_LEAVES = {
-    4: ('BASE4', 'Αγλαντζιά', (35.13, 33.37, 35.16, 33.41)),
+    4: ('BASE4', 'Αγλαντζιά', (35.13, 33.37, 35.16, 33.40)),
     5: ('BASE5', 'Άγιος Αντώνιος', (35.16, 33.36, 35.17, 33.374)),
     6: ('BASE6', 'Λεμεσός Κέντρο (Άγιος Νικόλαος)', (34.69, 33.016, 34.705, 33.034)),
 }

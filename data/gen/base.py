@@ -152,7 +152,7 @@ def snap(keys, lat, lon):
 
 
 P1 = snap(['BASE4'], 35.145, 33.390); P4 = snap(['BASE4'], 35.142, 33.395); T4 = snap(['BASE4'], 35.1435, 33.392)
-P2 = snap(['BASE5'], 35.163, 33.367); T5 = snap(['BASE5'], 35.165, 33.367); T2 = snap(['BASE5'], 35.168, 33.365)
+P2 = snap(['BASE5'], 35.163, 33.367); T5 = snap(['BASE5'], 35.165, 33.367); T2 = snap(['EGKOMI', 'STROVOLOS'], 35.157, 33.345)      # T-NIC: a real building in south Nicosia, clearly south of the Green Line
 P3 = snap(['BASE6'], 34.696, 33.022); P5 = snap(['BASE6'], 34.699, 33.028); T6 = snap(['BASE6'], 34.697, 33.025)
 T3 = snap(['BASE6'], 34.700, 33.030)
 T1 = snap([k for k in OG.BUILDINGS if not k.startswith('BASE')], 35.10, 33.30)    # root: a building in west Nicosia
@@ -166,7 +166,10 @@ geo = [
 ]
 # MAP-1: no grid asset in the occupied area or in the sea (the root box is the island envelope and is exempt)
 for g in geo[1:]:
-    GEOM.check_box(f'geofence {g[0]}', g[2:], land=False)
+    if g[0] <= 3:
+        GEOM.check_box_centre(f'geofence {g[0]}', g[2:])      # district bounding rectangles: centre only
+    else:
+        GEOM.check_box(f'geofence {g[0]}', g[2:], land=False)
 insert('GEOFENCE', ['GeofenceID', 'Name', 'MinLat', 'MinLon', 'MaxLat', 'MaxLon'], geo, True)
 trans = [
     (1, 'T-ROOT Κύπρος', *T1, 1, None),

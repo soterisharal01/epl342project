@@ -11,14 +11,16 @@ function netMap(elementId, rows) {
     attribution: 'Tiles &copy; Esri &mdash; Source: Esri, HERE, Garmin, FAO, NOAA, USGS, &copy; OpenStreetMap contributors'
   }).addTo(map);
 
-  // Περιοχές υπό τουρκική κατοχή: χονδρικό περίγραμμα (Πράσινη Γραμμή + βόρεια ακτή), μόνο για προσανατολισμό.
-  var occupied = [[35.17, 32.62], [35.13, 32.75], [35.10, 32.85], [35.09, 33.05], [35.12, 33.15], [35.185, 33.28],
-    [35.18, 33.37], [35.175, 33.46], [35.08, 33.49], [35.065, 33.58], [35.03, 33.64], [35.05, 33.72], [35.075, 33.88],
-    [35.08, 33.97], [35.10, 34.05], [35.25, 34.03], [35.40, 34.08], [35.55, 34.38], [35.70, 34.58], [35.60, 34.30],
-    [35.45, 33.90], [35.35, 33.60], [35.35, 33.32], [35.34, 33.15], [35.40, 32.93], [35.28, 32.82], [35.20, 32.62]];
-  var occ = L.polygon(occupied, { color: '#777', weight: 1, dashArray: '5 5', fillColor: '#888', fillOpacity: 0.3,
-                                  interactive: false }).addTo(map);
-  occ.bindTooltip('Περιοχές υπό τουρκική κατοχή', { permanent: true, direction: 'center', className: 'occ-label' });
+  // Περιοχές υπό τουρκική κατοχή και νεκρή ζώνη του ΟΗΕ: ακριβή περιγράμματα από το OpenStreetMap (lib/cyprus_zones.js,
+  // απλοποιημένα στα ~45 m), μόνο για προσανατολισμό: το δίκτυο της ΑΗΚ καλύπτει μόνο τις ελεγχόμενες περιοχές.
+  var zones = (typeof CY_ZONES !== 'undefined') ? CY_ZONES : { occupied: [], buffer: [] };
+  var buf = L.polygon(zones.buffer, { color: '#4a7fa5', weight: 1, fillColor: '#8fb8d8', fillOpacity: 0.45, interactive: false }).addTo(map);
+  var occ = L.polygon(zones.occupied, { color: '#777', weight: 1, dashArray: '5 5', fillColor: '#888', fillOpacity: 0.3,
+                                        interactive: false }).addTo(map);
+  L.circleMarker([35.27, 33.55], { radius: 0, opacity: 0, fillOpacity: 0, interactive: false }).addTo(map)
+    .bindTooltip('Περιοχές υπό τουρκική κατοχή', { permanent: true, direction: 'center', className: 'occ-label' });
+  L.circleMarker([35.05, 33.53], { radius: 0, opacity: 0, fillOpacity: 0, interactive: false }).addTo(map)
+    .bindTooltip('Νεκρή ζώνη (ΟΗΕ)', { permanent: true, direction: 'center', className: 'occ-label' });
   function hatch() {   // διαγράμμιση με SVG pattern (μετά το fitBounds, όταν υπάρχει το στοιχείο SVG)· αλλιώς μένει το γκρι γέμισμα
    try {
     var svg = occ.getElement().ownerSVGElement;

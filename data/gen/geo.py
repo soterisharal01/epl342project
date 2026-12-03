@@ -37,7 +37,17 @@ def _inside(poly, lat, lon):
     return c
 
 
+import json as _json
+import os as _os
+_Z = _json.load(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'cyprus_zones.json')))   # OSM, see fetch_zones note in docs/13
+
+
 def occupied(lat, lon):
+    """True in the occupied area or in the UN buffer zone (accurate OSM polygons, simplified to about 45 m)."""
+    return any(_inside(r, lat, lon) for r in _Z['occupied'] + _Z['buffer'])
+
+
+def occupied_coarse(lat, lon):
     return _inside(OCCUPIED, lat, lon)
 
 
@@ -56,6 +66,12 @@ def box_corners(b):
 
 def check_point(what, lat, lon):
     assert free_land(lat, lon), f'{what} ({lat}, {lon}) is in the occupied area or in the sea'
+
+
+def check_box_centre(what, b):
+    """District/substation boxes are bounding rectangles of non-rectangular areas: only the centre is checked (their leaves are checked fully)."""
+    la, lo = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+    assert not occupied(la, lo), f'{what}: box centre ({la}, {lo}) is in the occupied area or the buffer zone'
 
 
 def check_box(what, b, land=True):
