@@ -9,3 +9,4 @@ The task's PR deletes its row, so finished tasks disappear when merged.
 
 | Task | Branch | Claimed at (UTC) | Plan |
 |---|---|---|---|
+| DOC-7 | task/DOC-7-manual-update | 2026-12-03 18:33 | amended copy of the user manual: new screenshots, ready-to-demo section, map, visual page check |
