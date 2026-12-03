@@ -25,5 +25,5 @@
 5. **By 10/12:** second submission: the ready-to-demo data (`docs/25-ready-to-demo.md`).
 
 ## Warnings
-- No grading guide is published yet (spec section VI); a question to the professor was drafted.
+- No grading guide will be given (TA, 3/12): correctness and completeness count, performance/concurrency is part of correctness, originality is extra, design = mainly the ER (doc 18).
 - `make_zip.py` now builds the **concise** manual (`sql/tools/manual_concise.py`); the full Markdown stays in `docs/20`, `21`, `22`.
