@@ -149,12 +149,12 @@ def to_docx(parts, title, outname, transform=None):
             subprocess.run(['pandoc', '-f', fmt, '-o', out] + args, input=md.encode('utf-8'), check=True)
         except (OSError, subprocess.CalledProcessError):
             sys.exit('No pandoc found: run  python -m pip install pypandoc_binary')
-    full_width_tables(out)
+    full_width_tables(out, compact=transform is not None)
     print(f'built {os.path.relpath(out, ROOT)} from: ' + ', '.join(used))
     return out
 
 
-def full_width_tables(path):
+def full_width_tables(path, compact=False):
     """Every table spans the full text width (pandoc leaves short tables at their natural, narrow width)."""
     try:
         import docx
@@ -190,7 +190,35 @@ def full_width_tables(path):
                         for run in par.runs:
                             run.font.size = Pt(8)
     compact_dictionary(d)
+    if compact:
+        compact_layout(d)
     d.save(path)
+
+
+def compact_layout(d):
+    """Concise printed manual: A4, 2 cm margins, 10.5 pt body text, tighter paragraph spacing."""
+    from docx.shared import Pt, Cm
+    for s in d.sections:
+        s.page_width, s.page_height = Cm(21.0), Cm(29.7)
+        s.left_margin = s.right_margin = Cm(2.0)
+        s.top_margin = s.bottom_margin = Cm(1.8)
+    for name in ('Normal', 'Body Text', 'First Paragraph', 'Compact', 'Image Caption', 'Table'):
+        try:
+            st = d.styles[name]
+        except KeyError:
+            continue
+        if st.font.size is None or st.font.size > Pt(10.5):
+            st.font.size = Pt(10.5)
+        st.paragraph_format.space_before = Pt(0)
+        st.paragraph_format.space_after = Pt(4)
+    for name, size in (('Heading 1', 15), ('Heading 2', 12.5), ('Heading 3', 11), ('Title', 20)):
+        try:
+            st = d.styles[name]
+            st.font.size = Pt(size)
+            st.paragraph_format.space_before = Pt(8)
+            st.paragraph_format.space_after = Pt(3)
+        except KeyError:
+            pass
 
 
 def compact_dictionary(d):

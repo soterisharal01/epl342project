@@ -16,7 +16,7 @@ import re
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 PRINT_DIR = os.path.join(ROOT, 'build', 'er_print')
 PAGE_BREAK = '```{=openxml}\n<w:p><w:r><w:br w:type="page"/></w:r></w:p>\n```'
-PAGE_W_CM, PAGE_H_CM = 16.0, 20.0          # usable text area of the docx page
+PAGE_W_CM, PAGE_H_CM = 17.0, 24.0          # usable text area of the docx page
 
 
 def print_er(src_rel):
@@ -61,6 +61,7 @@ KEEP_SHOTS = {
 }
 WIDE = {'tso-50_map': '80%'}                # the map needs more room; the others print at SHOT_WIDTH
 SHOT_WIDTH = '50%'
+PAIR_WIDTH = '49%'                          # two screenshots side by side
 DROP_22 = ('Relational diagram', 'The ER in words', 'Coverage check', 'Regenerating')
 CHECK_MAX = 60                              # longer CHECK texts print as their name only (full rule in create.sql)
 
@@ -81,28 +82,60 @@ def _section_ranges(lines, level):
     return out
 
 
+def _gallery(shots):
+    """Kept screenshots of one section, two side by side per row, with one caption line per row."""
+    out, pairs = [], [s for s in shots if s[0] not in WIDE]
+    for name, path, cap in shots:
+        if name in WIDE:
+            out += [f'![{cap}]({path}){{width={WIDE[name]}}}', '']
+    for k in range(0, len(pairs), 2):
+        row = pairs[k:k + 2]
+        out.append(' '.join(f'![]({p}){{width={PAIR_WIDTH}}}' for _, p, _ in row))
+        out.append('')
+        caps = [c.rstrip('.') for _, _, c in row]
+        out.append('*' + ('Left: ' + caps[0] + '. Right: ' + caps[1] + '.' if len(caps) == 2 else caps[0] + '.') + '*')
+        out.append('')
+    return out
+
+
 def shorten_21(text):
-    out, seen, skip_caption = [], set(), False
+    out, seen, shots, cap_for = [], set(), [], None
+    in_ready = False
     for line in text.split('\n'):
-        if skip_caption:                                    # the italic caption line under a dropped screenshot
+        if line.startswith('## '):                          # end of a section: its screenshots, in pairs
+            out += _gallery(shots)
+            shots, cap_for = [], None
+            in_ready = line.startswith('## 10.')
+        if in_ready and line.startswith('**The ready scenarios.**'):
+            in_ready = 'skip'                               # ready-to-demo: logins table only (scenarios: demo script)
+        if in_ready == 'skip' and not line.startswith('## '):
+            continue
+        if cap_for is not None:                             # the italic caption line under a screenshot
             if not line.strip():
                 continue
-            skip_caption = False
-            if re.match(r'\s*\*[^*].*\*\s*$', line):
+            c = re.match(r'\s*\*([^*].*)\*\s*$', line)
+            if cap_for >= 0 and c:
+                shots[cap_for] = (shots[cap_for][0], shots[cap_for][1], c.group(1).strip())
+            cap_for = None
+            if c:
                 continue
         m = re.match(r'\s*!\[([^\]]*)\]\(([^)]+?)([^/)]+)\.png\)\s*$', line)
         if m:
             name = m.group(3)
             if name not in KEEP_SHOTS or name in seen:      # dropped, or already shown once
-                skip_caption = True
+                cap_for = -1
                 continue
             seen.add(name)
-            width = WIDE.get(name, SHOT_WIDTH)
-            line = f'{line.rstrip()}{{width={width}}}'
-        elif re.search(r'!\[[^\]]*\]\([^)]*/er/(relational|erdplus/)[^)]*\)', line):
+            shots.append((name, m.group(2) + name + '.png', m.group(1)))
+            cap_for = len(shots) - 1
+            continue
+        if re.search(r'!\[[^\]]*\]\([^)]*/er/(relational|erdplus/)[^)]*\)', line):
             continue                                        # relational: not needed (professor); ER: printed in its own pages
         out.append(line)
+    out += _gallery(shots)
     text = '\n'.join(out)
+    text = text.replace('## 10. Ready-to-demo scenarios and logins',
+                        '## 10. Ready-to-demo logins')
     text = re.sub(r', and the \*\*relational diagram\*\*\s+drawn from `create\.sql` \(task DOC-2\)', '', text)
     text = text.replace('The ER in three readable parts, notation and explanation are in',
                         'The ER is printed in three readable parts after section 16 (the whole diagram, '
@@ -133,12 +166,20 @@ def shorten_20(text):
     lines = text.split('\n')
     ov = [(s, e) for t, s, e in _section_ranges(lines, 2) if t.lower().startswith('overview')]
     lines = [l for i, l in enumerate(lines) if not any(s <= i < e for s, e in ov)]
-    out = []
+    out, checks = [], []
+
+    def flush():
+        if checks:
+            out.append(f'- **Checks** ({len(checks)}, rules in `create.sql`): ' + ', '.join(checks))
+            checks.clear()
     for l in lines:
-        m = re.match(r'- \*\*Check\*\* (`[^`]+`): (.*)$', l)
-        if m and len(m.group(2)) > CHECK_MAX:
-            l = f'- **Check** {m.group(1)} (full rule in `create.sql`)'
+        m = re.match(r'- \*\*Check\*\* `([^`]+)`', l)
+        if m:                                               # all CHECKs of a table on one line, by name
+            checks.append(f'`{m.group(1)}`')
+            continue
+        flush()
         out.append(l)
+    flush()
     return '\n'.join(out)
 
 
