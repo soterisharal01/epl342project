@@ -14,6 +14,12 @@ Not one transaction: after an error, rebuild the database and run again.
 
 **Size cap:** a student database on the department server is limited to 27 MB data and 20 MB log, and system objects already use 16.5 MB, so the large set must stay under about 7 MB. The generator estimates the stored size (measured bytes per row x 1.2, now 6.8 MB) and refuses to write above 7 MB.
 
+## OpenStreetMap data
+
+Premise, meter and transformer positions and the leaf geofences come from a one-time snapshot of OpenStreetMap buildings and the coastline
+(`data/gen/osm_buildings.json`, `data/gen/osm_coast.json`, made by `data/gen/fetch_osm.py` and `fetch_relocate.py`).
+(c) OpenStreetMap contributors, ODbL (https://www.openstreetmap.org/copyright). The generators read the files offline; no network is needed.
+
 ## Regenerate
 
 `python data/gen/large.py` from the repo root. Fixed seed, so the output is always identical. The script checks keys, FKs,

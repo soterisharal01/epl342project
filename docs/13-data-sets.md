@@ -48,26 +48,37 @@ Loads **after** `data/small/00_base.sql`. All IDENTITY IDs start at 100000. User
 ### Geography of the grid (MAP-1)
 
 The system models the EAC network of the **areas controlled by the Republic of Cyprus**. No geofence, transformer, premise or
-meter lies north of the Green Line (the areas under Turkish occupation) or in the sea. `data/gen/geo.py` holds two coarse
-polygons (occupied area, land) and both generators **fail** if any box corner or point is outside the free land
-(`base.py` for the base rows, `large.py` for every geofence box, transformer, premise and meter). The polygons are
-accurate to a few km: a safety net, not a survey.
+meter lies north of the Green Line (the areas under Turkish occupation), in the sea, or on a port or beach.
 
-| L2 district (geofence, transformer) | Substations (L3) | Leaves (L3/L4, LV, about 1.5 km box on the centroid of a real place) |
+**Real buildings.** Every premise (and its meter) is a distinct **OpenStreetMap building centroid** of its leaf's town, taken from the
+committed one-time snapshot `data/gen/osm_buildings.json` (fetched with `data/gen/fetch_osm.py` from the Overpass API, one query per
+district; `fetch_relocate.py` moved villages with too few mapped buildings to the densest nearby square). Commercial and Industrial
+premises take `commercial`/`retail` buildings when the leaf has them. A leaf transformer is the unused building nearest to the centre of
+its premises; a leaf geofence is the bounding box of its premises and transformer plus 0.0004 deg. For coastal leaves the buildings are
+at least 300 m from the coast (120 m for the others) and, if the box still touches the sea, the generator moves them further inland or
+takes the closest compact cluster. The generators read the snapshot offline, so the output is deterministic and needs no network.
+Coordinates are stored with 4 decimals (about 10 m). Buildings and coastline: (c) OpenStreetMap contributors, ODbL
+(https://www.openstreetmap.org/copyright).
+
+**Assertions** (`large.py`, `base.py`, with `geo.py` + `osmgeo.py`): every box corner and centre is outside the coarse occupied-area
+polygon; every leaf box has all corners and at least 90% of a 10 x 10 grid on land per the **fine OSM coastline**
+(`data/gen/osm_coast.json`); every transformer, premise and meter is on land, at least 100 m from the coast, outside the occupied
+area and within 30 m of a snapshot building centroid; premises are on distinct buildings; leaf boxes are pairwise disjoint and nested.
+
+| L2 district (geofence, transformer) | Substations (L3) | Leaves (LV, on real places; names in `data/gen/places.py`) |
 |---|---|---|
-| 2 Nicosia (box 35.00-35.17 N, 33.28-33.45 E, ends south of the Green Line) | 100000 NIC-A, 100001 NIC-B | A: Lakatamia, Latsia, Egkomi, Strovolos, Akropoli, Anthoupoli. B: Tseri, Geri, Dali, Deftera, Alambra, Nisou. Base leaves 4 Aglantzia and 5 Agios Antonios (35.16-35.17 N) stay |
-| 3 Limassol | 100002 LIM-C, 100003 LIM-D | C: Zakaki, Ypsonas, Trachoni, Linopetra, Mesa Geitonia, Kato Polemidia. D: Agios Athanasios, Germasogeia, Agios Tychonas, Ano Polemidia. Base leaf 6 centre stays |
-| 100044 Larnaca | none (leaves directly under the district) | Aradippou, Livadia, Dromolaxia, Oroklini, Kiti, Larnaca centre |
+| 2 Nicosia (box 35.00-35.17 N, 33.28-33.45 E, ends south of the Green Line) | 100000 NIC-A, 100001 NIC-B | Lakatamia, Latsia, Egkomi, Strovolos, Akropoli, Anthoupoli; Tseri, Geri, Dali, Lakatamia North, Alambra, Nisou. Base leaves 4 Aglantzia and 5 Agios Antonios stay |
+| 3 Limassol | 100002 LIM-C, 100003 LIM-D | Zakaki, Ypsonas, Trachoni, Linopetra, Mesa Geitonia, Kato Polemidia; Agios Athanasios, Germasogeia, Agios Tychonas, Ano Polemidia. Base leaf 6 moved inland to Agios Nikolaos (box 34.690-34.705 N, 33.016-33.034 E) |
+| 100044 Larnaca | none | Aradippou, Livadia, Dromolaxia, Oroklini, Kiti, Larnaca centre |
 | 100045 Paphos | none | Kato Paphos, Geroskipou, Chlorakas, Peyia, Emba, Timi |
 | 100046 Famagusta (free area) | none | Paralimni, Ayia Napa, Deryneia, Sotira, Frenaros, Protaras |
 
-Leaf boxes are pairwise disjoint and nested inside their parent box (the generator checks it). Premises are scattered around their
-leaf transformer with a Gaussian (sigma about 400 m) clipped to the leaf box; a meter has the coordinates of its premise.
-The three new districts hang under the root (transformer 1) and are appended after the old IDs, so **no existing ID changed** and
-the row counts are the same except the three new district rows. Only three parishes exist in the base data (Nicosia area 1 and 2,
-Limassol 3); premises of Larnaca, Paphos and Famagusta use parish 3, which is only a catalog value here. Base changes (coordinates only):
-geofence 2 narrowed to the free part of Nicosia district; base leaf 5 moved to the real Agios Antonios (box 35.160-35.170 N, 33.360-33.374 E,
-transformer 5, premise 2 and meter 2 at 35.163, 33.367). The root geofence 1 stays the island envelope and is the only box exempt from the check.
+Some centres were moved by `fetch_relocate.py` to the densest nearby square, so a leaf is "the neighbourhood around" its name, not the exact
+village centre. The three new districts hang under the root and are appended after the old IDs, so **no existing ID changed**; row counts are the same except the three
+district rows (47 geofences/transformers). Only three parishes exist in the base data; premises of Larnaca, Paphos and Famagusta use parish 3.
+Base data (coordinates only, `base.py`): geofence 2 narrowed to the free Nicosia part; base leaf 6 "Λεμεσός Κέντρο" moved from the sea/port area to
+inland Limassol; premises 1-5, meters 1-5 and transformers 1-6 snapped to real buildings. The root geofence 1 stays the island envelope (exempt from the box check).
+`sql/tests/test_tso.sql` locates meter 3 at its new coordinates. Visual checks at street zoom: `docs/img/map-check-*.png`.
 
 **Size cap:** each student database on the department server holds at most 27 MB of data (20 MB log), and system objects (catalog, procedure code) already use 16.5 MB. So the large set must stay under about 7 MB stored. The generator estimates it from measured bytes per row x 1.2 (now 6.8 MB) and refuses to write above 7 MB. Total 78,615 rows, still far above "thousands of rows". Import commits every ~2,000 rows (`GO`).
 
