@@ -66,7 +66,7 @@ Login `operator`.
 
 Login `tech1`.
 1. "Οι εργασίες μου": open the new task, "Αποδοχή". Say: only the assigned technician can accept (checked in the procedure).
-2. "Εγκατάσταση μετρητή": "Καταχώριση μετρητή" for that premise. Values for the Assigned task at `Οδός Νέας Εγκατάστασης 8`: serial `SN-DEMO-NEW1`, network id `EAC-DEMO-NEW1`, firmware `2.0.1`, 60 A, latitude `35.075`, longitude `33.35`, model SP-100, NB-IoT, phase L1 ([25](25-ready-to-demo.md)). For the Replacement of `SN-DEMO-OLD1`: `SN-DEMO-NEW2`, `EAC-DEMO-NEW2`, 35.2 / 33.24, PLC. Say: the meter is created as Pending confirmation; on a Replacement the old meter becomes Retired and its history stays.
+2. "Εγκατάσταση μετρητή": "Καταχώριση μετρητή" for that premise. Values for the Assigned task at `Οδός Νέας Εγκατάστασης 8`: serial `SN-DEMO-NEW1`, network id `EAC-DEMO-NEW1`, firmware `2.0.1`, 60 A, latitude and longitude of the task premise (task page), model SP-100, NB-IoT, phase L1 ([25](25-ready-to-demo.md)). For the Replacement of `SN-DEMO-OLD1`: `SN-DEMO-NEW2`, `EAC-DEMO-NEW2`, coordinates of that premise, PLC. Say: the meter is created as Pending confirmation; on a Replacement the old meter becomes Retired and its history stays.
 3. "Ολοκλήρωση" of the task.
 4. Switch to `operator`, "Επιβεβαίωση μετρητών": the **ready pending meter `SN-0005`** (`EAC-LIM-2002`, three documents Pending) is waiting: open its documents, "Επιβεβαίωση". Say: the meter becomes **Active**, and only now may telemetry be matched to it. Packet of `EAC-LIM-2002` pasted **before** the confirmation is refused as "Meter not active", after it is accepted (step 4.1).
 - Fallback: if the install form refuses, skip it and confirm `SN-0005` as the operator (it is ready and needs no form). Do not debug on stage.

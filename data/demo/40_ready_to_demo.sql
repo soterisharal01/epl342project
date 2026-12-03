@@ -44,7 +44,10 @@ GO
 DECLARE @pw VARCHAR(255) = '$2y$10$9.385gryv47XiLky6c9V8O8Q4hKNuLvd3U/2gssSr7furIeuVaorS';
 DECLARE @op INT = (SELECT UserID FROM USER_ACCOUNT WHERE Username = 'operator');
 DECLARE @tech INT = (SELECT UserID FROM USER_ACCOUNT WHERE Username = 'tech1');
-DECLARE @tr INT = (SELECT TransformerID FROM TRANSFORMER WHERE Name = N'T-NIC-A01');
+DECLARE @tr INT = 100004;   -- leaf T-NIC-A01 (ID fixed by the large set; coordinates below are its geofence centre)
+DECLARE @lat DECIMAL(9,6), @lon DECIMAL(9,6);
+SELECT @lat = (g.MinLat + g.MaxLat) / 2, @lon = (g.MinLon + g.MaxLon) / 2
+FROM TRANSFORMER t JOIN GEOFENCE g ON g.GeofenceID = t.GeofenceID WHERE t.TransformerID = @tr;
 DECLARE @u INT, @p INT, @m INT, @t INT, @b INT, @c INT, @i1 INT;
 CREATE TABLE #r (Id INT);
 
@@ -53,12 +56,12 @@ INSERT #r EXEC sp_auth_register_consumer @Username = N'prosumer1', @PasswordHash
 SELECT @u = Id FROM #r; DELETE #r;
 
 INSERT #r EXEC sp_consumer_add_premise @UserID = @u, @Address = N'Οδός Ηλιακή 12, Λευκωσία', @PostalCode = '2108',
-     @Latitude = 35.075, @Longitude = 33.24, @UsageType = 'Residential', @ParishID = 2, @SchemeID = 2, @StartDate = '2026-01-15';
+     @Latitude = @lat, @Longitude = @lon, @UsageType = 'Residential', @ParishID = 2, @SchemeID = 2, @StartDate = '2026-01-15';
 SELECT @p = Id FROM #r; DELETE #r;
 
 -- Μετρητής ενεργός (εγκατάσταση από τον tech1, επιβεβαίωση από τον operator, 10-11/11/2026)
 INSERT METER (SerialNumber, NetworkID, Firmware, MaxLoadAmps, Latitude, Longitude, Status, ModelID, CommTypeID, TransformerID)
-VALUES ('SN-DEMO-PRO1', 'EAC-DEMO-PRO1', '2.0.1', 60, 35.075, 33.24, 'Active', 1, 1, @tr);
+VALUES ('SN-DEMO-PRO1', 'EAC-DEMO-PRO1', '2.0.1', 60, @lat, @lon, 'Active', 1, 1, @tr);
 SET @m = SCOPE_IDENTITY();
 INSERT METER_CONNECTED_PHASE (MeterID, ConnectedPhase) VALUES (@m, 'L1');
 INSERT FIELD_TASK (TaskType, ScheduledFrom, ScheduledTo, Status, Result, CreatedAt, CompletedAt, TechnicianID, PremiseID, MeterID, RequestID)
@@ -91,7 +94,10 @@ GO
 DECLARE @pw VARCHAR(255) = '$2y$10$9.385gryv47XiLky6c9V8O8Q4hKNuLvd3U/2gssSr7furIeuVaorS';
 DECLARE @op INT = (SELECT UserID FROM USER_ACCOUNT WHERE Username = 'operator');
 DECLARE @tech INT = (SELECT UserID FROM USER_ACCOUNT WHERE Username = 'tech1');
-DECLARE @tr INT = (SELECT TransformerID FROM TRANSFORMER WHERE Name = N'T-LIM-C01');
+DECLARE @tr INT = 100024;   -- leaf T-LIM-C01
+DECLARE @lat DECIMAL(9,6), @lon DECIMAL(9,6);
+SELECT @lat = (g.MinLat + g.MaxLat) / 2, @lon = (g.MinLon + g.MaxLon) / 2
+FROM TRANSFORMER t JOIN GEOFENCE g ON g.GeofenceID = t.GeofenceID WHERE t.TransformerID = @tr;
 DECLARE @u INT, @p INT, @m INT, @t INT, @b INT, @c INT, @i INT;
 CREATE TABLE #r (Id INT);
 
@@ -100,11 +106,11 @@ INSERT #r EXEC sp_auth_register_consumer @Username = N'consumer3', @PasswordHash
 SELECT @u = Id FROM #r; DELETE #r;
 
 INSERT #r EXEC sp_consumer_add_premise @UserID = @u, @Address = N'Οδός Αρχαίου Θεάτρου 4, Λεμεσός', @PostalCode = '3036',
-     @Latitude = 34.6375, @Longitude = 32.978, @UsageType = 'Residential', @ParishID = 3, @SchemeID = 1, @StartDate = '2026-05-15';
+     @Latitude = @lat, @Longitude = @lon, @UsageType = 'Residential', @ParishID = 3, @SchemeID = 1, @StartDate = '2026-05-15';
 SELECT @p = Id FROM #r; DELETE #r;
 
 INSERT METER (SerialNumber, NetworkID, Firmware, MaxLoadAmps, Latitude, Longitude, Status, ModelID, CommTypeID, TransformerID)
-VALUES ('SN-DEMO-GDP1', 'EAC-DEMO-GDP1', '1.4.2', 60, 34.6375, 32.978, 'Active', 1, 1, @tr);
+VALUES ('SN-DEMO-GDP1', 'EAC-DEMO-GDP1', '1.4.2', 60, @lat, @lon, 'Active', 1, 1, @tr);
 SET @m = SCOPE_IDENTITY();
 INSERT METER_CONNECTED_PHASE (MeterID, ConnectedPhase) VALUES (@m, 'L1');
 INSERT FIELD_TASK (TaskType, ScheduledFrom, ScheduledTo, Status, Result, CreatedAt, CompletedAt, TechnicianID, PremiseID, MeterID, RequestID)
@@ -144,16 +150,19 @@ GO
 DECLARE @op INT = (SELECT UserID FROM USER_ACCOUNT WHERE Username = 'operator');
 DECLARE @tech INT = (SELECT UserID FROM USER_ACCOUNT WHERE Username = 'tech1');
 DECLARE @u INT = (SELECT UserID FROM USER_ACCOUNT WHERE Username = 'consumer2');
-DECLARE @tr INT = (SELECT TransformerID FROM TRANSFORMER WHERE Name = N'T-NIC-B01');
+DECLARE @tr INT = 100014;   -- leaf T-NIC-B01
+DECLARE @lat DECIMAL(9,6), @lon DECIMAL(9,6);
+SELECT @lat = (g.MinLat + g.MaxLat) / 2, @lon = (g.MinLon + g.MaxLon) / 2
+FROM TRANSFORMER t JOIN GEOFENCE g ON g.GeofenceID = t.GeofenceID WHERE t.TransformerID = @tr;
 DECLARE @p INT, @m INT, @t INT;
 CREATE TABLE #r (Id INT);
 
 INSERT #r EXEC sp_consumer_add_premise @UserID = @u, @Address = N'Οδός Παλαιού Μετρητή 3, Λευκωσία', @PostalCode = '1070',
-     @Latitude = 35.2, @Longitude = 33.24, @UsageType = 'Residential', @ParishID = 1, @SchemeID = 1, @StartDate = '2025-08-01';
+     @Latitude = @lat, @Longitude = @lon, @UsageType = 'Residential', @ParishID = 1, @SchemeID = 1, @StartDate = '2025-08-01';
 SELECT @p = Id FROM #r; DELETE #r;
 
 INSERT METER (SerialNumber, NetworkID, Firmware, MaxLoadAmps, Latitude, Longitude, Status, ModelID, CommTypeID, TransformerID)
-VALUES ('SN-DEMO-OLD1', 'EAC-DEMO-OLD1', '1.2.0', 60, 35.2, 33.24, 'Active', 1, 2, @tr);
+VALUES ('SN-DEMO-OLD1', 'EAC-DEMO-OLD1', '1.2.0', 60, @lat, @lon, 'Active', 1, 2, @tr);
 SET @m = SCOPE_IDENTITY();
 INSERT METER_CONNECTED_PHASE (MeterID, ConnectedPhase) VALUES (@m, 'L1');
 INSERT FIELD_TASK (TaskType, ScheduledFrom, ScheduledTo, Status, Result, CreatedAt, CompletedAt, TechnicianID, PremiseID, MeterID, RequestID)
@@ -299,15 +308,18 @@ GO
 
 -- ---------------------------------------------------------------------------------------------
 -- 8. Ζωντανή εγκατάσταση: νέο υποστατικό του prosumer1 (φύλλο T-NIC-A03) και εργασία Installation (Assigned) για τον tech1.
---    Ο tech1 την αποδέχεται, καταχωρεί μετρητή SN-DEMO-NEW1 / EAC-DEMO-NEW1 (35.075, 33.35), ο operator τον επιβεβαιώνει.
+--    Ο tech1 την αποδέχεται, καταχωρεί μετρητή SN-DEMO-NEW1 / EAC-DEMO-NEW1 (coordinates of the task premise), ο operator τον επιβεβαιώνει.
 -- ---------------------------------------------------------------------------------------------
 DECLARE @op INT = (SELECT UserID FROM USER_ACCOUNT WHERE Username = 'operator');
 DECLARE @tech INT = (SELECT UserID FROM USER_ACCOUNT WHERE Username = 'tech1');
 DECLARE @u INT = (SELECT UserID FROM USER_ACCOUNT WHERE Username = 'prosumer1');
 DECLARE @p INT;
+DECLARE @lat DECIMAL(9,6), @lon DECIMAL(9,6);   -- centre of leaf 100006 (T-NIC-A03), read at runtime
+SELECT @lat = (g.MinLat + g.MaxLat) / 2, @lon = (g.MinLon + g.MaxLon) / 2
+FROM TRANSFORMER t JOIN GEOFENCE g ON g.GeofenceID = t.GeofenceID WHERE t.TransformerID = 100006;
 CREATE TABLE #r (Id INT);
 INSERT #r EXEC sp_consumer_add_premise @UserID = @u, @Address = N'Οδός Νέας Εγκατάστασης 8, Λευκωσία', @PostalCode = '2108',
-     @Latitude = 35.075, @Longitude = 33.35, @UsageType = 'Residential', @ParishID = 2, @SchemeID = 2, @StartDate = '2026-11-20';
+     @Latitude = @lat, @Longitude = @lon, @UsageType = 'Residential', @ParishID = 2, @SchemeID = 2, @StartDate = '2026-11-20';
 SELECT @p = Id FROM #r; DELETE #r;
 INSERT #r EXEC sp_task_create @UserID = @op, @TaskType = 'Installation', @ScheduledFrom = '2026-12-08 09:00:00',
      @ScheduledTo = '2026-12-08 11:00:00', @TechnicianID = @tech, @PremiseID = @p;
