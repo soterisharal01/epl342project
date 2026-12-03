@@ -16,6 +16,12 @@
 | `docx/` | (a) **User manual:** how to use it, design choices, extra features, difficulties, **final ER**, data dictionary, limitations and improvements. (b) **One separate document** with three chapters: (a) contention points and how we handle them, (b) security, (c) future extension, including the 3 indexes, the before/after case and the 10,000-request test (DOC-4). Only `docx/` is handed in printed. | Written as Markdown in `docs/`, converted at the end. Manual: [21-user-manual.md](21-user-manual.md) (DOC-1) |
 
 **Exam:** on a date announced on Moodle, **every member** presents design and implementation. An absent member gets zero.
+
+**From the course site (checked 3/12):**
+- **Project evaluation is in the lab on 7–8/12/2026.** Each team books a slot with the course TA (course news on the course home page).
+- **No grading guide is published.** Spec section VI ("Project grading scheme") still says a detailed points guide "will be announced soon". The copy on the course site is the same as ours. The competitions page says only that the project is assessed "through a number of criteria outlined in the project description". So the only criteria are the ones in section V.C, below.
+- **Section V.C criteria:** correct conceptual and relational schema; correct behaviour; performance (response time and/or concurrency); extent of implementation; originality. The spec is a **minimum**, and extra features count. The best teams are listed on the course competitions page.
+- Check Moodle for a late grading guide before the evaluation.
 Graded: correct ER and schema, correct behaviour, performance and concurrency, extent of implementation, originality.
 
 ## Timeline
