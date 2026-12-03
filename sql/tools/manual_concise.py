@@ -41,15 +41,28 @@ def print_er(src_rel):
     return out, f'height={PAGE_H_CM}cm'
 
 KEEP_SHOTS = {
-    'public-login', 'consumer-50_readings', 'consumer-80_gdpr', 'technician-40_install',
-    'operator-tec_10_technicians', 'operator-tec_30_meters', 'admin-gdp_10_decide', 'dso-10_ingest',
-    'dso-20_vee', 'dso-30_aggregates', 'tso-10_tree', 'tso-50_map', 'supplier-10_dayahead',
-    'aggregator-30_portfolio',
+    # one screenshot for every ★ (must-show) function of docs/tasks.md, plus the login page and the map
+    'public-login',
+    'public-register-consumer',                                       # ADM-1 consumer self-registration
+    'consumer-10_premises',                                           # CON-1 premises + bank accounts
+    'consumer-50_readings',                                           # CON-2 readings
+    'consumer-30_requests',                                           # CON-4 check / fault requests
+    'consumer-40_billing',                                            # CON-5 invoices and payments
+    'consumer-80_gdpr', 'operator-gdp_10_review', 'admin-gdp_10_decide',   # GDP-1 the three GDPR stages
+    'public-register-technician',                                     # TEC-1 technician registration
+    'operator-tec_10_technicians',                                    # TEC-4 approve technicians
+    'operator-tec_20_tasks', 'technician-20_tasks',                   # TEC-5 field tasks
+    'technician-40_install',                                          # TEC-6 meter install / replace
+    'operator-tec_30_meters',                                         # TEC-7 confirm meter -> Active
+    'supplier-10_dayahead', 'supplier-20_intraday',                   # MKT-1, MKT-3
+    'dso-10_ingest', 'dso-20_vee', 'dso-30_aggregates',               # DSO-1, DSO-2, DSO-4
+    'tso-10_tree', 'tso-20_state-refreshed', 'tso-30_aggregates', 'tso-40_shed',   # TSO-1..4
+    'tso-50_map',                                                     # extra feature
 }
-WIDE = {'tso-50_map'}                       # full width; the others print at SHOT_WIDTH
-SHOT_WIDTH = '70%'
+WIDE = {'tso-50_map': '80%'}                # the map needs more room; the others print at SHOT_WIDTH
+SHOT_WIDTH = '50%'
 DROP_22 = ('Relational diagram', 'The ER in words', 'Coverage check', 'Regenerating')
-CHECK_MAX = 110                             # longer CHECK texts print as their name only
+CHECK_MAX = 60                              # longer CHECK texts print as their name only (full rule in create.sql)
 
 
 def _section_ranges(lines, level):
@@ -69,15 +82,22 @@ def _section_ranges(lines, level):
 
 
 def shorten_21(text):
-    out, seen = [], set()
+    out, seen, skip_caption = [], set(), False
     for line in text.split('\n'):
+        if skip_caption:                                    # the italic caption line under a dropped screenshot
+            if not line.strip():
+                continue
+            skip_caption = False
+            if re.match(r'\s*\*[^*].*\*\s*$', line):
+                continue
         m = re.match(r'\s*!\[([^\]]*)\]\(([^)]+?)([^/)]+)\.png\)\s*$', line)
         if m:
             name = m.group(3)
             if name not in KEEP_SHOTS or name in seen:      # dropped, or already shown once
+                skip_caption = True
                 continue
             seen.add(name)
-            width = '100%' if name in WIDE else SHOT_WIDTH
+            width = WIDE.get(name, SHOT_WIDTH)
             line = f'{line.rstrip()}{{width={width}}}'
         elif re.search(r'!\[[^\]]*\]\([^)]*/er/(relational|erdplus/)[^)]*\)', line):
             continue                                        # relational: not needed (professor); ER: printed in its own pages
@@ -85,7 +105,8 @@ def shorten_21(text):
     text = '\n'.join(out)
     text = re.sub(r', and the \*\*relational diagram\*\*\s+drawn from `create\.sql` \(task DOC-2\)', '', text)
     text = text.replace('The ER in three readable parts, notation and explanation are in',
-                        'The ER is printed in full and in three readable parts after section 16; notation and explanation are in')
+                        'The ER is printed in three readable parts after section 16 (the whole diagram, '
+                        '`docs/img/er/erdplus/er-full.png`, is printed separately on A3); notation and explanation are in')
     return re.sub(r'\n{3,}', '\n\n', text)
 
 
@@ -97,6 +118,8 @@ def shorten_22(text):
     text = re.sub(r'\[(!\[[^\]]*\]\([^)]+\))\]\([^)]+\)', r'\1', text)       # linked images -> plain images
     text = re.sub(r'(?m)^.*relational[^\n]*\.(png|svg)[^\n]*\n', '', text)    # any relational picture left
     text = re.sub(r'(?m)^# 22\. ER and relational diagrams', '# Final ER diagram', text)
+    text = re.sub(r'(?m)^.*img/er/erdplus/er-preview\.png.*\n(\s*\n)*(\*[^\n]*\*\s*\n)?', '', text)  # whole diagram: A3 instead
+    text = re.sub(r'(?m)^Final ER diagram, whole\s*\n', '', text)
     text = re.sub(r'(?m)^(The same diagram in three parts, easier to read:|Users, geography and billing:|'
                   r'Field work and meters:|Grid, readings and VEE:)\s*$\n?', '', text)   # captions say it; no lone-line pages
 

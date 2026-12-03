@@ -189,7 +189,27 @@ def full_width_tables(path):
                     for par in c.paragraphs:
                         for run in par.runs:
                             run.font.size = Pt(8)
+    compact_dictionary(d)
     d.save(path)
+
+
+def compact_dictionary(d):
+    """Data dictionary section of the manual: constraint bullets and notes in 8.5 pt, like its tables (they were 11 pt)."""
+    from docx.shared import Pt
+    inside = False
+    for par in d.paragraphs:
+        if par.style.name.startswith('Heading') and par.text.strip():
+            if par.text.strip().startswith('20. Data dictionary'):
+                inside = True
+            elif par.style.name == 'Heading 1':
+                inside = False
+            continue
+        if inside:
+            for run in par.runs:
+                run.font.size = Pt(8.5)
+            pf = par.paragraph_format
+            pf.space_before = Pt(0)
+            pf.space_after = Pt(2)
 
 
 def main():
