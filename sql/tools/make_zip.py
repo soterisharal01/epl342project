@@ -92,7 +92,7 @@ def safety_scan(entries):
     return bad
 
 
-def prepare_markdown(parts, title):
+def prepare_markdown(parts, title, transform=None):
     """Joins the doc files that exist into one Markdown text. Links between docs become plain text."""
     head = f'---\ntitle: "{title}"\nsubtitle: "EPL342 Team 12 - MDMS-Cy"\n---\n\n'
     chunks, used = [], []
@@ -102,6 +102,8 @@ def prepare_markdown(parts, title):
             warn(f'{rel} ({label}) does not exist yet: skipped')
             continue
         text = open(p, encoding='utf-8').read()
+        if transform:
+            text = transform(rel, text)
         text = re.sub(r'(?m)^\[(?:←|<-)[^\n]*\n', '', text)                       # "Back to the menu" line
         text = re.sub(r'(?m)^> \*\*Status[^\n]*\n(?:>[^\n]*\n)*', '', text)              # internal status note (all its lines)
         text = re.sub(r'\[([^\]]+)\]\((?!https?://|#)[^)]*\.md[^)]*\)', r'\1', text)    # links to other .md files
@@ -117,13 +119,19 @@ def prepare_markdown(parts, title):
             return f'![{m.group(1)}]({full.replace(os.sep, "/")})'
 
         text = re.sub(r'!\[([^\]]*)\]\(([^)\s]+)\)', fix_img, text)
-        chunks.append(text.strip() + '\n')
+        lines = []
+        for line in text.split('\n'):    # blank line before a bullet list that follows a paragraph line, else pandoc glues them
+            if line.startswith('- ') and lines and lines[-1].strip() and not re.match(r'\s*- |\s{2,}\S', lines[-1]) \
+                    and not lines[-1].startswith(('|', '>')):
+                lines.append('')
+            lines.append(line)
+        chunks.append('\n'.join(lines).strip() + '\n')
         used.append(rel)
     return head + '\n\n'.join(chunks), used
 
 
-def to_docx(parts, title, outname):
-    md, used = prepare_markdown(parts, title)
+def to_docx(parts, title, outname, transform=None):
+    md, used = prepare_markdown(parts, title, transform)
     if not used:
         warn(f'{outname}: no source documents exist, not built')
         return None
@@ -141,8 +149,95 @@ def to_docx(parts, title, outname):
             subprocess.run(['pandoc', '-f', fmt, '-o', out] + args, input=md.encode('utf-8'), check=True)
         except (OSError, subprocess.CalledProcessError):
             sys.exit('No pandoc found: run  python -m pip install pypandoc_binary')
+    full_width_tables(out, compact=transform is not None)
     print(f'built {os.path.relpath(out, ROOT)} from: ' + ', '.join(used))
     return out
+
+
+def full_width_tables(path, compact=False):
+    """Every table spans the full text width (pandoc leaves short tables at their natural, narrow width)."""
+    try:
+        import docx
+        from docx.oxml.ns import qn
+        from docx.oxml import OxmlElement
+    except ImportError:
+        warn('python-docx missing (python -m pip install python-docx): tables keep their natural width')
+        return
+    d = docx.Document(path)
+    for t in d.tables:
+        pr = t._tbl.tblPr
+        w = pr.find(qn('w:tblW'))
+        if w is None:
+            w = OxmlElement('w:tblW'); pr.append(w)
+        w.set(qn('w:type'), 'pct'); w.set(qn('w:w'), '5000')
+        lay = pr.find(qn('w:tblLayout'))
+        if lay is None:
+            lay = OxmlElement('w:tblLayout'); pr.append(lay)
+        lay.set(qn('w:type'), 'autofit')
+        hdr = [c.text.strip() for c in t.rows[0].cells] if t.rows else []
+        if hdr == ['Column', 'Type', 'Null', 'Key', 'Meaning']:      # data dictionary: no wrapped types, wide meaning
+            from docx.shared import Pt, Cm
+            lay.set(qn('w:type'), 'fixed')
+            widths = [Cm(3.6), Cm(2.9), Cm(1.0), Cm(2.9), Cm(5.6)]
+            w.set(qn('w:type'), 'dxa'); w.set(qn('w:w'), str(sum(int(x.twips) for x in widths)))
+            grid = t._tbl.tblGrid                                      # Word and LibreOffice read the grid widths
+            for gc, wd in zip(grid.findall(qn('w:gridCol')), widths):
+                gc.set(qn('w:w'), str(int(wd.twips)))
+            for row in t.rows:
+                for c, wd in zip(row.cells, widths):
+                    c.width = wd
+                    for par in c.paragraphs:
+                        for run in par.runs:
+                            run.font.size = Pt(8)
+    compact_dictionary(d)
+    if compact:
+        compact_layout(d)
+    d.save(path)
+
+
+def compact_layout(d):
+    """Concise printed manual: A4, 2 cm margins, 10.5 pt body text, tighter paragraph spacing."""
+    from docx.shared import Pt, Cm
+    for s in d.sections:
+        s.page_width, s.page_height = Cm(21.0), Cm(29.7)
+        s.left_margin = s.right_margin = Cm(2.0)
+        s.top_margin = s.bottom_margin = Cm(1.8)
+    for name in ('Normal', 'Body Text', 'First Paragraph', 'Compact', 'Image Caption', 'Table'):
+        try:
+            st = d.styles[name]
+        except KeyError:
+            continue
+        if st.font.size is None or st.font.size > Pt(10.5):
+            st.font.size = Pt(10.5)
+        st.paragraph_format.space_before = Pt(0)
+        st.paragraph_format.space_after = Pt(4)
+    for name, size in (('Heading 1', 15), ('Heading 2', 12.5), ('Heading 3', 11), ('Title', 20)):
+        try:
+            st = d.styles[name]
+            st.font.size = Pt(size)
+            st.paragraph_format.space_before = Pt(8)
+            st.paragraph_format.space_after = Pt(3)
+        except KeyError:
+            pass
+
+
+def compact_dictionary(d):
+    """Data dictionary section of the manual: constraint bullets and notes in 8.5 pt, like its tables (they were 11 pt)."""
+    from docx.shared import Pt
+    inside = False
+    for par in d.paragraphs:
+        if par.style.name.startswith('Heading') and par.text.strip():
+            if par.text.strip().startswith('20. Data dictionary'):
+                inside = True
+            elif par.style.name == 'Heading 1':
+                inside = False
+            continue
+        if inside:
+            for run in par.runs:
+                run.font.size = Pt(8.5)
+            pf = par.paragraph_format
+            pf.space_before = Pt(0)
+            pf.space_after = Pt(2)
 
 
 def main():
@@ -156,10 +251,11 @@ def main():
         warn('Leaflet is not bundled under sources/lib/leaflet/: the map would need a CDN')
 
     if not check_only and '--no-docx' not in sys.argv:
-        for parts, title, name in ((MANUAL, 'MDMS-Cy User Manual', 'MDMS-Cy_User_Manual.docx'),
-                                   (SEPARATE, 'MDMS-Cy: Contention, Security and Extension',
-                                    'MDMS-Cy_Contention_Security_Extension.docx')):
-            f = to_docx(parts, title, name)
+        import manual_concise                  # printed manual is «συνοπτικό» (spec V.A): concise build of docs 21/22/20
+        for parts, title, name, tf in ((MANUAL, 'MDMS-Cy User Manual', 'MDMS-Cy_User_Manual.docx', manual_concise.shorten),
+                                       (SEPARATE, 'MDMS-Cy: Contention, Security and Extension',
+                                        'MDMS-Cy_Contention_Security_Extension.docx', None)):
+            f = to_docx(parts, title, name, tf)
             if f:
                 entries.append(('docx/' + name, f))
 

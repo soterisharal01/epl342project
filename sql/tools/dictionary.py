@@ -419,10 +419,10 @@ def render(tables, order, triggers, indexes):
       "Defaults, composite keys and checks are listed under each table. Run order and the schema-change process are in "
       "[04-database-schema.md](04-database-schema.md).\n")
     w("## Overview\n")
-    w("| Table | Area | Purpose | Rows in base data |")
-    w("|---|---|---|---|")
+    w("| Table | Area | Purpose |")
+    w("|---|---|---|")
     for n in order:
-        w(f"| [`{n}`](#{n.lower()}) | {area_of[n]} | {esc(PURPOSE[n])} | — |")
+        w(f"| [`{n}`](#{n.lower()}) | {area_of[n]} | {esc(PURPOSE[n])} |")
     w("")
     trg = {}
     for name, tbl, ev in triggers:

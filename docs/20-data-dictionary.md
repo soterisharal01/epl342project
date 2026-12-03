@@ -10,64 +10,64 @@ Column table legend: **Null** says whether the column may be empty. **Key** show
 
 ## Overview
 
-| Table | Area | Purpose | Rows in base data |
-|---|---|---|---|
-| [`SUPPLIER`](#supplier) | Users and companies | An electricity supplier company (a company, not a role); its staff are USER_ACCOUNT rows with Role Supplier. | — |
-| [`AGGREGATOR`](#aggregator) | Users and companies | A market aggregator company that manages portfolios of premises; its staff have Role Aggregator. | — |
-| [`USER_ACCOUNT`](#user_account) | Users and companies | Every person who logs in; one username has exactly one Role, and the role-specific columns are NULL unless that role needs them. | — |
-| [`CONSUMER_NOTIFICATION_CHANNEL`](#consumer_notification_channel) | Users and companies | The channels (Email, SMS) through which a consumer wants to be informed. | — |
-| [`DISTRICT`](#district) | Geography | Top level of the administrative geography (Cyprus districts). | — |
-| [`MUNICIPALITY`](#municipality) | Geography | Second level of the geography; belongs to one district. | — |
-| [`PARISH`](#parish) | Geography | Third level of the geography; belongs to one municipality and is where a premise is located. | — |
-| [`SUPPLY_SCHEME`](#supply_scheme) | Premises and money | Lookup of supply schemes a premise can be under. | — |
-| [`PREMISE`](#premise) | Premises and money | A supplied property (house, shop, factory, field) with address, coordinates, usage type and supply scheme. | — |
-| [`CONSUMPTION_THRESHOLD`](#consumption_threshold) | Premises and money | A consumer's daily or monthly consumption limit for one premise; crossing it triggers a notification. | — |
-| [`METER_MODEL`](#meter_model) | Meters and commands | Manufacturer and model of meters, with the number of phases. | — |
-| [`COMM_TYPE`](#comm_type) | Meters and commands | Lookup of the communication technology a meter uses. | — |
-| [`GEOFENCE`](#geofence) | Aggregates and grid | A rectangular map area, one per transformer; the hierarchy comes from the transformer tree. | — |
-| [`TRANSFORMER`](#transformer) | Aggregates and grid | A transformer in a strict tree (root has no parent); meters are attached only to leaves. | — |
-| [`METER`](#meter) | Meters and commands | A smart meter device with identifiers, firmware, status and the leaf transformer that serves it. | — |
-| [`SERVICE_REQUEST`](#service_request) | Premises and money | A consumer's request for a meter check or a fault report on a premise or meter. | — |
-| [`HOLDING`](#holding) | Premises and money | One period in which a consumer holds a premise; at most one open (EndDate NULL) row per consumer and premise. | — |
-| [`BANK_ACCOUNT`](#bank_account) | Premises and money | A bank account (IBAN) of a consumer, used to pay invoices. | — |
-| [`TARIFF_TYPE`](#tariff_type) | Premises and money | Lookup of tariff types a supply contract can be on. | — |
-| [`SUPPLY_CONTRACT`](#supply_contract) | Premises and money | A dated contract between a consumer, a premise and a supplier; decides which supplier may see which customer. | — |
-| [`INVOICE`](#invoice) | Premises and money | A bill issued to a consumer for a period, optionally under a supply contract. | — |
-| [`PAYMENT`](#payment) | Premises and money | One payment against an invoice, possibly from a stored bank account. | — |
-| [`SERVICE_TYPE`](#service_type) | Premises and money | Catalogue of paid additional services with their fee. | — |
-| [`SERVICE_PURCHASE`](#service_purchase) | Premises and money | A consumer's purchase of an additional service for a premise, charged on an invoice. | — |
-| [`ACCOUNT_FOR`](#account_for) | Premises and money | Many-to-many link saying which premises a bank account pays for. | — |
-| [`TECHNICIAN_CATEGORY`](#technician_category) | Technicians and field work | Lookup of technician specialities (categories). | — |
-| [`DOCUMENT`](#document) | Technicians and field work | A certificate or ID file owned either by a technician or by a meter, reviewed by an operator. | — |
-| [`FIELD_TASK`](#field_task) | Technicians and field work | A job for a technician (installation, replacement, technical or anti-tamper check) at a premise and/or meter. | — |
-| [`ATTACHMENT`](#attachment) | Technicians and field work | A file (photo, evidence) uploaded for a field task. | — |
-| [`AVAILABILITY`](#availability) | Technicians and field work | One daily time slot a technician declares as available. | — |
-| [`TASK_NOTE`](#task_note) | Technicians and field work | Numbered observations and findings a technician writes while doing a task. | — |
-| [`IN_CATEGORY`](#in_category) | Technicians and field work | Many-to-many link between technicians and their categories. | — |
-| [`AVAILABLE_IN`](#available_in) | Technicians and field work | The municipalities that one availability slot covers. | — |
-| [`NOTIFIES`](#notifies) | Technicians and field work | Many-to-many link recording which users are notified about a task. | — |
-| [`TELEMETRY_PACKET`](#telemetry_packet) | Telemetry and VEE | Every telemetry packet that reached the DSO endpoint, kept with its ingest result even if it was rejected. | — |
-| [`EVENT`](#event) | Events | A network or meter event (alarm, unmatched packet) with severity and handling status. | — |
-| [`LEADS_TO`](#leads_to) | Events | Many-to-many link between events and the field tasks they cause. | — |
-| [`METER_INSTALLATION`](#meter_installation) | Meters and commands | History of one meter installed at one premise; a replacement closes one row and opens another. | — |
-| [`LOAD_SHED_ORDER`](#load_shed_order) | Aggregates and grid | A TSO order to reduce load on a transformer; it groups one command per active meter. | — |
-| [`REMOTE_COMMAND`](#remote_command) | Meters and commands | A command sent to a meter (for example load shed or disconnect), with approval and status. | — |
-| [`COMMAND_ATTEMPT`](#command_attempt) | Meters and commands | Each numbered try to deliver a remote command and what came back (Timeout, NAK, ACK). | — |
-| [`METER_CONNECTED_PHASE`](#meter_connected_phase) | Meters and commands | The phases (L1, L2, L3) a meter is connected to. | — |
-| [`OBIS_CODE`](#obis_code) | Telemetry and VEE | Catalogue of measurement types (OBIS codes) with unit, kind and the range VEE accepts. | — |
-| [`VEE_RULE`](#vee_rule) | Telemetry and VEE | A configurable validation, estimation or editing rule with JSON parameters. | — |
-| [`VEE_RUN`](#vee_run) | Telemetry and VEE | One execution of the VEE process over a period. | — |
-| [`RAW_READING`](#raw_reading) | Telemetry and VEE | A 15-minute value exactly as the meter sent it, waiting for or marked by VEE. | — |
-| [`VALIDATED_READING`](#validated_reading) | Telemetry and VEE | The final 15-minute value produced by VEE; immutable, and the only source of aggregates. | — |
-| [`READING_EDIT`](#reading_edit) | Telemetry and VEE | Audit trail of each VEE estimate and manual correction of a 15-minute value. | — |
-| [`RULE_FOR`](#rule_for) | Telemetry and VEE | Many-to-many link saying which OBIS codes a VEE rule applies to. | — |
-| [`METER_AGGREGATE`](#meter_aggregate) | Aggregates and grid | Stored daily, monthly or yearly sum of validated readings per meter and OBIS code. | — |
-| [`TRANSFORMER_AGGREGATE`](#transformer_aggregate) | Aggregates and grid | Stored Day, Month or Year totals for leaf transformers; upper levels are computed with a recursive query. | — |
-| [`TRANSFORMER_CURRENT_STATE`](#transformer_current_state) | Aggregates and grid | Latest 15-minute import (1.8.0) and export (2.8.0) total per leaf transformer. | — |
-| [`PORTFOLIO`](#portfolio) | Market | A named group of premises managed by an aggregator. | — |
-| [`INCLUDES`](#includes) | Market | Membership of a premise in a portfolio, with its dates. | — |
-| [`GDPR_REQUEST`](#gdpr_request) | Compliance | A consumer's erasure request moving through the stages Submitted, Under review, Pre-approved, Approved or Rejected, Applied. | — |
-| [`AUDIT_LOG`](#audit_log) | Compliance | Generic dated record of every state change: object type and id, action, actor, old and new state. | — |
+| Table | Area | Purpose |
+|---|---|---|
+| [`SUPPLIER`](#supplier) | Users and companies | An electricity supplier company (a company, not a role); its staff are USER_ACCOUNT rows with Role Supplier. |
+| [`AGGREGATOR`](#aggregator) | Users and companies | A market aggregator company that manages portfolios of premises; its staff have Role Aggregator. |
+| [`USER_ACCOUNT`](#user_account) | Users and companies | Every person who logs in; one username has exactly one Role, and the role-specific columns are NULL unless that role needs them. |
+| [`CONSUMER_NOTIFICATION_CHANNEL`](#consumer_notification_channel) | Users and companies | The channels (Email, SMS) through which a consumer wants to be informed. |
+| [`DISTRICT`](#district) | Geography | Top level of the administrative geography (Cyprus districts). |
+| [`MUNICIPALITY`](#municipality) | Geography | Second level of the geography; belongs to one district. |
+| [`PARISH`](#parish) | Geography | Third level of the geography; belongs to one municipality and is where a premise is located. |
+| [`SUPPLY_SCHEME`](#supply_scheme) | Premises and money | Lookup of supply schemes a premise can be under. |
+| [`PREMISE`](#premise) | Premises and money | A supplied property (house, shop, factory, field) with address, coordinates, usage type and supply scheme. |
+| [`CONSUMPTION_THRESHOLD`](#consumption_threshold) | Premises and money | A consumer's daily or monthly consumption limit for one premise; crossing it triggers a notification. |
+| [`METER_MODEL`](#meter_model) | Meters and commands | Manufacturer and model of meters, with the number of phases. |
+| [`COMM_TYPE`](#comm_type) | Meters and commands | Lookup of the communication technology a meter uses. |
+| [`GEOFENCE`](#geofence) | Aggregates and grid | A rectangular map area, one per transformer; the hierarchy comes from the transformer tree. |
+| [`TRANSFORMER`](#transformer) | Aggregates and grid | A transformer in a strict tree (root has no parent); meters are attached only to leaves. |
+| [`METER`](#meter) | Meters and commands | A smart meter device with identifiers, firmware, status and the leaf transformer that serves it. |
+| [`SERVICE_REQUEST`](#service_request) | Premises and money | A consumer's request for a meter check or a fault report on a premise or meter. |
+| [`HOLDING`](#holding) | Premises and money | One period in which a consumer holds a premise; at most one open (EndDate NULL) row per consumer and premise. |
+| [`BANK_ACCOUNT`](#bank_account) | Premises and money | A bank account (IBAN) of a consumer, used to pay invoices. |
+| [`TARIFF_TYPE`](#tariff_type) | Premises and money | Lookup of tariff types a supply contract can be on. |
+| [`SUPPLY_CONTRACT`](#supply_contract) | Premises and money | A dated contract between a consumer, a premise and a supplier; decides which supplier may see which customer. |
+| [`INVOICE`](#invoice) | Premises and money | A bill issued to a consumer for a period, optionally under a supply contract. |
+| [`PAYMENT`](#payment) | Premises and money | One payment against an invoice, possibly from a stored bank account. |
+| [`SERVICE_TYPE`](#service_type) | Premises and money | Catalogue of paid additional services with their fee. |
+| [`SERVICE_PURCHASE`](#service_purchase) | Premises and money | A consumer's purchase of an additional service for a premise, charged on an invoice. |
+| [`ACCOUNT_FOR`](#account_for) | Premises and money | Many-to-many link saying which premises a bank account pays for. |
+| [`TECHNICIAN_CATEGORY`](#technician_category) | Technicians and field work | Lookup of technician specialities (categories). |
+| [`DOCUMENT`](#document) | Technicians and field work | A certificate or ID file owned either by a technician or by a meter, reviewed by an operator. |
+| [`FIELD_TASK`](#field_task) | Technicians and field work | A job for a technician (installation, replacement, technical or anti-tamper check) at a premise and/or meter. |
+| [`ATTACHMENT`](#attachment) | Technicians and field work | A file (photo, evidence) uploaded for a field task. |
+| [`AVAILABILITY`](#availability) | Technicians and field work | One daily time slot a technician declares as available. |
+| [`TASK_NOTE`](#task_note) | Technicians and field work | Numbered observations and findings a technician writes while doing a task. |
+| [`IN_CATEGORY`](#in_category) | Technicians and field work | Many-to-many link between technicians and their categories. |
+| [`AVAILABLE_IN`](#available_in) | Technicians and field work | The municipalities that one availability slot covers. |
+| [`NOTIFIES`](#notifies) | Technicians and field work | Many-to-many link recording which users are notified about a task. |
+| [`TELEMETRY_PACKET`](#telemetry_packet) | Telemetry and VEE | Every telemetry packet that reached the DSO endpoint, kept with its ingest result even if it was rejected. |
+| [`EVENT`](#event) | Events | A network or meter event (alarm, unmatched packet) with severity and handling status. |
+| [`LEADS_TO`](#leads_to) | Events | Many-to-many link between events and the field tasks they cause. |
+| [`METER_INSTALLATION`](#meter_installation) | Meters and commands | History of one meter installed at one premise; a replacement closes one row and opens another. |
+| [`LOAD_SHED_ORDER`](#load_shed_order) | Aggregates and grid | A TSO order to reduce load on a transformer; it groups one command per active meter. |
+| [`REMOTE_COMMAND`](#remote_command) | Meters and commands | A command sent to a meter (for example load shed or disconnect), with approval and status. |
+| [`COMMAND_ATTEMPT`](#command_attempt) | Meters and commands | Each numbered try to deliver a remote command and what came back (Timeout, NAK, ACK). |
+| [`METER_CONNECTED_PHASE`](#meter_connected_phase) | Meters and commands | The phases (L1, L2, L3) a meter is connected to. |
+| [`OBIS_CODE`](#obis_code) | Telemetry and VEE | Catalogue of measurement types (OBIS codes) with unit, kind and the range VEE accepts. |
+| [`VEE_RULE`](#vee_rule) | Telemetry and VEE | A configurable validation, estimation or editing rule with JSON parameters. |
+| [`VEE_RUN`](#vee_run) | Telemetry and VEE | One execution of the VEE process over a period. |
+| [`RAW_READING`](#raw_reading) | Telemetry and VEE | A 15-minute value exactly as the meter sent it, waiting for or marked by VEE. |
+| [`VALIDATED_READING`](#validated_reading) | Telemetry and VEE | The final 15-minute value produced by VEE; immutable, and the only source of aggregates. |
+| [`READING_EDIT`](#reading_edit) | Telemetry and VEE | Audit trail of each VEE estimate and manual correction of a 15-minute value. |
+| [`RULE_FOR`](#rule_for) | Telemetry and VEE | Many-to-many link saying which OBIS codes a VEE rule applies to. |
+| [`METER_AGGREGATE`](#meter_aggregate) | Aggregates and grid | Stored daily, monthly or yearly sum of validated readings per meter and OBIS code. |
+| [`TRANSFORMER_AGGREGATE`](#transformer_aggregate) | Aggregates and grid | Stored Day, Month or Year totals for leaf transformers; upper levels are computed with a recursive query. |
+| [`TRANSFORMER_CURRENT_STATE`](#transformer_current_state) | Aggregates and grid | Latest 15-minute import (1.8.0) and export (2.8.0) total per leaf transformer. |
+| [`PORTFOLIO`](#portfolio) | Market | A named group of premises managed by an aggregator. |
+| [`INCLUDES`](#includes) | Market | Membership of a premise in a portfolio, with its dates. |
+| [`GDPR_REQUEST`](#gdpr_request) | Compliance | A consumer's erasure request moving through the stages Submitted, Under review, Pre-approved, Approved or Rejected, Applied. |
+| [`AUDIT_LOG`](#audit_log) | Compliance | Generic dated record of every state change: object type and id, action, actor, old and new state. |
 
 ## Area: Users and companies
 

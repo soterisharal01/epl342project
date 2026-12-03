@@ -28,6 +28,7 @@ def shot(page, name, full=False):
 def login(browser, user):
     ctx = browser.new_context(viewport={"width": 1280, "height": 900})
     page = ctx.new_page()
+    page.set_default_timeout(180000)    # retention preview / map on the large data set can take a while
     page.goto(BASE + "/index.php")
     page.fill("input[name=username]", user)
     page.fill("input[name=password]", PWD)
@@ -51,6 +52,8 @@ with sync_playwright() as p:
                 continue
             page.goto(f"{BASE}/{role}/{base}")
             page.wait_for_load_state()
+            if base == "50_map.php":    # map tiles load after the page: wait, or the shot has blank squares
+                page.wait_for_load_state("networkidle"); page.wait_for_timeout(4000)
             shot(page, f"{role}-{os.path.splitext(base)[0]}")
         if role == "tso":
             page.goto(f"{BASE}/tso/20_state.php")
@@ -58,6 +61,19 @@ with sync_playwright() as p:
             shot(page, "tso-20_state-refreshed")
         if role == "consumer":
             page.goto(BASE + "/profile.php"); shot(page, "consumer-profile", False)
+        ctx.close()
+    b.close()
+# DOC-7: shots for the ready-to-demo scenarios (view only, nothing is pressed)
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    for user, pages in (("prosumer1", ["10_premises", "50_readings"]), ("consumer3", ["30_requests", "80_gdpr"]),
+                        ("tech2", ["10_documents"])):
+        ctx, page = login(b, user)
+        shot(page, f"{user}-home", False)
+        role = "technician" if user.startswith("tech") else "consumer"
+        for pg_ in pages:
+            page.goto(f"{BASE}/{role}/{pg_}.php"); page.wait_for_load_state()
+            shot(page, f"{user}-{pg_}")
         ctx.close()
     b.close()
 for pr in problems:
