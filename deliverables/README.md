@@ -1,19 +1,23 @@
 # Phase B deliverables: for team review
 
-**Built 2026-12-03 from `main` at 77e9b0a (PR #56)** with `python sql/tools/make_zip.py`. Do not edit these files by hand:
-change `docs/` or the sources, run the script again, and replace the files here.
+**Built 2026-12-04 from branch `task/DOC-8-manual-gr` (`main` at 679adcf + the Greek manual)** with
+`python sql/tools/make_zip.py`. Do not edit these files by hand: change `docs/` or the sources, run the script again,
+and replace the files here.
 
-**Every member: open the three files, check the list below, and reply in the team chat "agree" or what to change,
+**Every member: open the files, check the list below, and reply in the team chat "agree" or what to change,
 before 4/12 09:00.** Upload to Moodle by 11:00 (deadline 12:00).
 
 ## Final files (these are submitted)
 
 | File | What | Where it goes |
 |---|---|---|
-| `12.zip` | `sources/`, `sql/`, `data/`, `docx/`: 156 files, 6.8 MB, no `config.php` | Moodle |
-| `MDMS-Cy_User_Manual.docx` | Concise user manual, **34 pages** (the same file as `docx/` inside the zip) | Moodle (in the zip) + **printed** for the lab |
-| `MDMS-Cy_Contention_Security_Extension.docx` | Separate document: (a) contention points, (b) security, (c) extension, with indexes and the 10,000-request test (26 pages) | Moodle (in the zip) + **printed** for the lab |
-| `../docs/img/er/erdplus/er-full.png` | The whole ER in one picture: too small on A4, print it on **A3** for the lab (optional) | printed |
+| `12.zip` | `sources/`, `sql/`, `data/`, `docx/`: 159 files, 11.4 MB, no `config.php` | Moodle |
+| `MDMS-Cy_Egxeiridio_Xristi.docx` | **User manual in Greek** (DOC-8), 63 pages: overview and architecture, installation, every role with its pages, procedures and screenshots, design choices, extras, difficulties, final ER (overview + one page per part), data dictionary, limitations, appendix of procedures per page | Moodle (in the zip) + **printed** for the lab |
+| `MDMS-Cy_ER_A3.pdf` | The final ER on **13 A3 landscape pages** (overview + 12 parts), letters about 1.5 mm: the professor asked that the printed ER can be read | Moodle (in the zip) + **printed on A3**, attached to the manual |
+| `MDMS-Cy_Contention_Security_Extension.docx` | Separate document: (a) contention points, (b) security, (c) extension, with indexes and the 10,000-request test (26 pages, English, unchanged text) | Moodle (in the zip) + **printed** for the lab |
+
+The concise English manual of 3/12 is kept in `previous/` (with its zip). Printed: the relational schema is not needed
+(professor); the SQL scripts in `sql/` are the schema.
 
 ## What was checked (2026-12-03)
 
@@ -37,6 +41,8 @@ before 4/12 09:00.** Upload to Moodle by 11:00 (deadline 12:00).
 | `12_2026-11-28.zip` | Zip of 28/11 (before FIX-1..3 follow-ups, DEMO-1, MAP-1, the DSO page fix) |
 | `MDMS-Cy_User_Manual_v1_2026-11-28.docx` | First printed manual (101 pages, screenshots of 22/11, old map) |
 | `MDMS-Cy_User_Manual_v2_full_2026-12-03.docx` | Full manual with new screenshots and the ready-to-demo section (about 110 pages) |
+| `MDMS-Cy_User_Manual_v3_concise_en_2026-12-03.docx` | Concise English manual (34 pages), submitted version until DOC-8 |
+| `12_2026-12-03_concise_en.zip` | Zip with the concise English manual (156 files) |
 | `MDMS-Cy_Contention_Security_Extension_2026-11-28.docx` | Separate document of 28/11 (same text; the new build has full-width tables) |
 
 `phase-a/` holds the Phase A hand-in. `.gitignore` ignores `*.zip`, so zips here are added with `git add -f`.

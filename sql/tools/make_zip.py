@@ -9,7 +9,7 @@
   sources/  the PHP app with Leaflet inside, WITHOUT config.php (config.example.php is the template)
   sql/      every .sql, tests/, perf/, tools/ (not sql/build/)
   data/     small set, large set (.dat) and the generators
-  docx/     (a) user manual = docs/21 + 22 (ER) + 20 (data dictionary);
+  docx/     (a) user manual in Greek = docs/26 (DOC-8, built by manual_gr.py) and the ER on A3 (MDMS-Cy_ER_A3.pdf);
             (b) one separate document = docs/15 + 16 + 17 + 14 (contention, security, extension, indexes/10,000 test)
 Docs 21 and 22 may not exist yet: missing files are skipped with a warning.
 
@@ -251,10 +251,12 @@ def main():
         warn('Leaflet is not bundled under sources/lib/leaflet/: the map would need a CDN')
 
     if not check_only and '--no-docx' not in sys.argv:
-        import manual_concise                  # printed manual is «συνοπτικό» (spec V.A): concise build of docs 21/22/20
-        for parts, title, name, tf in ((MANUAL, 'MDMS-Cy User Manual', 'MDMS-Cy_User_Manual.docx', manual_concise.shorten),
-                                       (SEPARATE, 'MDMS-Cy: Contention, Security and Extension',
-                                        'MDMS-Cy_Contention_Security_Extension.docx', None)):
+        import manual_gr                       # printed manual: the Greek user manual (DOC-8) and the ER on A3
+        man, a3 = manual_gr.main()
+        entries.append(('docx/' + os.path.basename(man), man))
+        entries.append(('docx/' + os.path.basename(a3), a3))
+        for parts, title, name, tf in ((SEPARATE, 'MDMS-Cy: Contention, Security and Extension',
+                                        'MDMS-Cy_Contention_Security_Extension.docx', None),):
             f = to_docx(parts, title, name, tf)
             if f:
                 entries.append(('docx/' + name, f))
