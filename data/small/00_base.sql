@@ -154,26 +154,26 @@ INSERT GEOFENCE (GeofenceID, Name, MinLat, MinLon, MaxLat, MaxLon) VALUES
   (3, N'Επαρχία Λεμεσού', 34.62, 32.95, 34.76, 33.15),
   (4, N'Αγλαντζιά LV', 35.13, 33.37, 35.16, 33.41),
   (5, N'Άγιος Αντώνιος LV', 35.16, 33.36, 35.17, 33.374),
-  (6, N'Λεμεσός Κέντρο LV', 34.67, 33.03, 34.69, 33.06);
+  (6, N'Λεμεσός Κέντρο LV', 34.69, 33.016, 34.705, 33.034);
 SET IDENTITY_INSERT GEOFENCE OFF;
 
 SET IDENTITY_INSERT TRANSFORMER ON;
 INSERT TRANSFORMER (TransformerID, Name, Latitude, Longitude, GeofenceID, ParentTransformerID) VALUES
-  (1, N'T-ROOT Κύπρος', 35.1, 33.3, 1, NULL),
-  (2, N'T-NIC Λευκωσία', 35.17, 33.36, 2, 1),
-  (3, N'T-LIM Λεμεσός', 34.68, 33.04, 3, 1),
-  (4, N'T-NIC-AGL', 35.145, 33.39, 4, 2),
-  (5, N'T-NIC-AGA', 35.165, 33.367, 5, 2),
-  (6, N'T-LIM-CEN', 34.68, 33.045, 6, 3);
+  (1, N'T-ROOT Κύπρος', 35.1024, 33.3124, 1, NULL),
+  (2, N'T-NIC Λευκωσία', 35.1681, 33.3649, 2, 1),
+  (3, N'T-LIM Λεμεσός', 34.7001, 33.029, 3, 1),
+  (4, N'T-NIC-AGL', 35.1435, 33.3919, 4, 2),
+  (5, N'T-NIC-AGA', 35.1651, 33.3669, 5, 2),
+  (6, N'T-LIM-CEN', 34.6967, 33.0244, 6, 3);
 SET IDENTITY_INSERT TRANSFORMER OFF;
 
 SET IDENTITY_INSERT PREMISE ON;
 INSERT PREMISE (PremiseID, Address, PostalCode, Latitude, Longitude, UsageType, ParishID, SchemeID) VALUES
-  (1, N'Λεωφ. Αγλαντζιάς 10', N'2108', 35.145, 33.39, N'Residential', 2, 1),
-  (2, N'Οδός Αγίου Αντωνίου 5', N'1070', 35.163, 33.367, N'Residential', 1, 1),
-  (3, N'Οδός Ανεξαρτησίας 20', N'3036', 34.68, 33.045, N'Residential', 3, 2),
-  (4, N'Λεωφ. Αγλαντζιάς 44', N'2108', 35.142, 33.395, N'Commercial', 2, 1),
-  (5, N'Οδός Γλάδστωνος 7', N'3040', 34.682, 33.04, N'Residential', 3, 1);
+  (1, N'Λεωφ. Αγλαντζιάς 10', N'2108', 35.1453, 33.39, N'Residential', 2, 1),
+  (2, N'Οδός Αγίου Αντωνίου 5', N'1070', 35.1629, 33.3671, N'Residential', 1, 1),
+  (3, N'Οδός Ανεξαρτησίας 20', N'3036', 34.6963, 33.0215, N'Residential', 3, 2),
+  (4, N'Λεωφ. Αγλαντζιάς 44', N'2108', 35.1427, 33.3949, N'Commercial', 2, 1),
+  (5, N'Οδός Γλάδστωνος 7', N'3040', 34.6989, 33.0281, N'Residential', 3, 1);
 SET IDENTITY_INSERT PREMISE OFF;
 
 INSERT HOLDING (UserID, PremiseID, StartDate, EndDate) VALUES
@@ -230,11 +230,11 @@ SET IDENTITY_INSERT SERVICE_REQUEST OFF;
 
 SET IDENTITY_INSERT METER ON;
 INSERT METER (MeterID, SerialNumber, NetworkID, Firmware, MaxLoadAmps, Latitude, Longitude, Status, ModelID, CommTypeID, TransformerID) VALUES
-  (1, N'SN-0001', N'EAC-NIC-1001', N'1.4.2', 60, 35.145, 33.39, N'Active', 1, 1, 4),
-  (2, N'SN-0002', N'EAC-NIC-1002', N'1.4.2', 60, 35.163, 33.367, N'Active', 1, 1, 5),
-  (3, N'SN-0003', N'EAC-LIM-2001', N'2.0.1', 80, 34.68, 33.045, N'Active', 2, 3, 6),
-  (4, N'SN-0004', N'EAC-NIC-1003', N'2.0.1', 100, 35.142, 33.395, N'Active', 2, 2, 4),
-  (5, N'SN-0005', N'EAC-LIM-2002', N'1.4.2', 60, 34.682, 33.04, N'Pending confirmation', 1, 1, 6);
+  (1, N'SN-0001', N'EAC-NIC-1001', N'1.4.2', 60, 35.1453, 33.39, N'Active', 1, 1, 4),
+  (2, N'SN-0002', N'EAC-NIC-1002', N'1.4.2', 60, 35.1629, 33.3671, N'Active', 1, 1, 5),
+  (3, N'SN-0003', N'EAC-LIM-2001', N'2.0.1', 80, 34.6963, 33.0215, N'Active', 2, 3, 6),
+  (4, N'SN-0004', N'EAC-NIC-1003', N'2.0.1', 100, 35.1427, 33.3949, N'Active', 2, 2, 4),
+  (5, N'SN-0005', N'EAC-LIM-2002', N'1.4.2', 60, 34.6989, 33.0281, N'Pending confirmation', 1, 1, 6);
 SET IDENTITY_INSERT METER OFF;
 
 INSERT METER_CONNECTED_PHASE (MeterID, ConnectedPhase) VALUES
