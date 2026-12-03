@@ -131,11 +131,11 @@ GEO, TRF, LEAVES = [], [], []     # LEAVES: (transformer id, bbox, parish key)
 H = 0.007                          # half side of a leaf box (about 1.5 km square)
 # (substation, parent, city code, [(greek name, latin name, centroid lat, centroid lon), ...])
 MIDS = [
-    ('A', 2, 'NIC', [('Λακατάμια', 'LAKATAMIA', 35.100, 33.318), ('Λατσιά', 'LATSIA', 35.097, 33.363),
+    ('A', 2, 'NIC', [('Λακατάμια', 'LAKATAMIA', 35.100, 33.318), ('Λατσιά', 'LATSIA', 35.108, 33.380),
                      ('Έγκωμη', 'EGKOMI', 35.150, 33.322), ('Στρόβολος', 'STROVOLOS', 35.131, 33.347),
                      ('Ακρόπολη', 'AKROPOLI', 35.123, 33.322), ('Ανθούπολη', 'ANTHOUPOLI', 35.108, 33.345)]),
-    ('B', 2, 'NIC', [('Τσέρι', 'TSERI', 35.108, 33.410), ('Γέρι', 'GERI', 35.090, 33.440),
-                     ('Δάλι', 'DALI', 35.020, 33.415), ('Δευτερά', 'DEFTERA', 35.072, 33.390),
+    ('B', 2, 'NIC', [('Τσέρι', 'TSERI', 35.083, 33.332), ('Γέρι', 'GERI', 35.113, 33.420),
+                     ('Δάλι', 'DALI', 35.020, 33.415), ('Δευτερά', 'DEFTERA', 35.060, 33.348),
                      ('Αλάμπρα', 'ALAMBRA', 35.050, 33.440), ('Νήσου', 'NISOU', 35.065, 33.435)]),
     ('C', 3, 'LIM', [('Ζακάκι', 'ZAKAKI', 34.666, 33.005), ('Ύψωνας', 'YPSONAS', 34.683, 32.968),
                      ('Τραχώνι', 'TRACHONI', 34.690, 32.990), ('Λινόπετρα', 'LINOPETRA', 34.702, 32.972),
@@ -143,7 +143,8 @@ MIDS = [
     ('D', 3, 'LIM', [('Άγιος Αθανάσιος', 'AG-ATHANASIOS', 34.703, 33.088), ('Γερμασόγεια', 'GERMASOGEIA', 34.722, 33.102),
                      ('Άγιος Τύχωνας', 'AG-TYCHONAS', 34.735, 33.140), ('Άνω Πολεμίδια', 'ANO-POLEMIDIA', 34.730, 33.043)]),
 ]
-# new L2 districts (ids appended after the leaves): name, latin, leaves
+# new L2 districts (ids appended after the leaves). The district transformer sits at the seat of the district (town centre).
+SEAT = {'LAR': (34.935, 33.615), 'PAF': (34.778, 32.437), 'FAM': (35.020, 33.990)}
 DISTRICTS = [
     ('Επαρχία Λάρνακας', 'LAR', 'Λάρνακα', [('Αραδίππου', 'ARADIPPOU', 34.957, 33.585), ('Λιβάδια', 'LIVADIA', 34.935, 33.620),
                                            ('Δρομολαξιά', 'DROMOLAXIA', 34.890, 33.585), ('Ορόκλινη', 'OROKLINI', 34.975, 33.655),
@@ -152,7 +153,7 @@ DISTRICTS = [
                                       ('Χλώρακα', 'CHLORAKAS', 34.795, 32.420), ('Πέγεια', 'PEYIA', 34.880, 32.400),
                                       ('Έμπα', 'EMBA', 34.818, 32.430), ('Τίμη', 'TIMI', 34.725, 32.505)]),
     ('Επαρχία Αμμοχώστου (ελεύθερη)', 'FAM', 'Αμμόχωστος', [('Παραλίμνι', 'PARALIMNI', 35.040, 33.980), ('Αγία Νάπα', 'AYIA-NAPA', 34.995, 34.000),
-                                                          ('Δερύνεια', 'DERYNEIA', 35.058, 33.960), ('Σωτήρα', 'SOTIRA', 35.027, 33.912),
+                                                          ('Δερύνεια', 'DERYNEIA', 35.058, 33.960), ('Σωτήρα', 'SOTIRA', 35.033, 33.953),
                                                           ('Φρενάρος', 'FRENAROS', 35.045, 33.900), ('Πρωταράς', 'PROTARAS', 35.012, 34.052)]),
 ]
 
@@ -198,7 +199,7 @@ assert gid == dist_gid
 for dname, code, town, lv in DISTRICTS:   # districts: tight box around their leaves
     bb = bbox_of([leaf_box(x[2], x[3]) for x in lv], 0.002)
     GEO.append((gid, dname, *bb))
-    TRF.append((gid, f'T-{code} {town}', round((bb[0] + bb[2]) / 2, 6), round((bb[1] + bb[3]) / 2, 6), gid, 1))
+    TRF.append((gid, f'T-{code} {town}', *SEAT[code], gid, 1))
     assert dist_ids[code] == gid
     gid += 1
 NL = len(LEAVES)
