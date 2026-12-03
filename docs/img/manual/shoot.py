@@ -60,6 +60,19 @@ with sync_playwright() as p:
             page.goto(BASE + "/profile.php"); shot(page, "consumer-profile", False)
         ctx.close()
     b.close()
+# DOC-7: shots for the ready-to-demo scenarios (view only, nothing is pressed)
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    for user, pages in (("prosumer1", ["10_premises", "50_readings"]), ("consumer3", ["30_requests", "80_gdpr"]),
+                        ("tech2", ["10_documents"])):
+        ctx, page = login(b, user)
+        shot(page, f"{user}-home", False)
+        role = "technician" if user.startswith("tech") else "consumer"
+        for pg_ in pages:
+            page.goto(f"{BASE}/{role}/{pg_}.php"); page.wait_for_load_state()
+            shot(page, f"{user}-{pg_}")
+        ctx.close()
+    b.close()
 for pr in problems:
     print("PROBLEM", pr)
 print("done")
