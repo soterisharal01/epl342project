@@ -6,7 +6,7 @@ build_all.py : ενώνει ΟΛΑ τα .sql με τη σωστή σειρά (α
     python3 sql/tools/build_all.py            -> sql/build/ALL.sql   (χωρίς drop)
     python3 sql/tools/build_all.py --drop     -> με το drop.sql στην αρχή (ΣΒΗΝΕΙ ΤΑ ΠΑΝΤΑ)
     python3 sql/tools/build_all.py --tests    -> και τα sql/tests/*.sql στο τέλος
-    python3 sql/tools/build_all.py --release [--drop]  -> REL-1: create, procs, indexes, 00_base, import.sql (no tests)
+    python3 sql/tools/build_all.py --release [--drop]  -> REL-1: create, procs, indexes, 00_base, import.sql, data/demo/40_ready_to_demo.sql (no tests)
 
 Σειρά: [drop] -> create -> procs_common -> procs_* (αλφαβητικά) -> indexes
        -> data/small/00_base -> data/small/10_*, 20_*, 30_* -> [tests]
@@ -36,6 +36,8 @@ def ordered_files(drop, tests, release=False):
         # Demo database (27 MB cap): base data + the large set, no extra small files, no tests.
         files.append(p('data', 'small', '00_base.sql'))
         files.append(p('sql', 'import.sql'))
+        # DEMO-1: ready-to-demo state for the exam (prosumer, GDPR request, old meter, ...), see docs/25-ready-to-demo.md
+        files.append(p('data', 'demo', '40_ready_to_demo.sql'))
         return [f for f in files if os.path.isfile(f)]
     files += sorted(glob.glob(p('data', 'small', '[0-9][0-9]_*.sql')))
     if tests:
