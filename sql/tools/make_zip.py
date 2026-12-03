@@ -92,7 +92,7 @@ def safety_scan(entries):
     return bad
 
 
-def prepare_markdown(parts, title):
+def prepare_markdown(parts, title, transform=None):
     """Joins the doc files that exist into one Markdown text. Links between docs become plain text."""
     head = f'---\ntitle: "{title}"\nsubtitle: "EPL342 Team 12 - MDMS-Cy"\n---\n\n'
     chunks, used = [], []
@@ -102,6 +102,8 @@ def prepare_markdown(parts, title):
             warn(f'{rel} ({label}) does not exist yet: skipped')
             continue
         text = open(p, encoding='utf-8').read()
+        if transform:
+            text = transform(rel, text)
         text = re.sub(r'(?m)^\[(?:←|<-)[^\n]*\n', '', text)                       # "Back to the menu" line
         text = re.sub(r'(?m)^> \*\*Status[^\n]*\n(?:>[^\n]*\n)*', '', text)              # internal status note (all its lines)
         text = re.sub(r'\[([^\]]+)\]\((?!https?://|#)[^)]*\.md[^)]*\)', r'\1', text)    # links to other .md files
@@ -128,8 +130,8 @@ def prepare_markdown(parts, title):
     return head + '\n\n'.join(chunks), used
 
 
-def to_docx(parts, title, outname):
-    md, used = prepare_markdown(parts, title)
+def to_docx(parts, title, outname, transform=None):
+    md, used = prepare_markdown(parts, title, transform)
     if not used:
         warn(f'{outname}: no source documents exist, not built')
         return None
@@ -172,6 +174,21 @@ def full_width_tables(path):
         if lay is None:
             lay = OxmlElement('w:tblLayout'); pr.append(lay)
         lay.set(qn('w:type'), 'autofit')
+        hdr = [c.text.strip() for c in t.rows[0].cells] if t.rows else []
+        if hdr == ['Column', 'Type', 'Null', 'Key', 'Meaning']:      # data dictionary: no wrapped types, wide meaning
+            from docx.shared import Pt, Cm
+            lay.set(qn('w:type'), 'fixed')
+            widths = [Cm(3.6), Cm(2.9), Cm(1.0), Cm(2.9), Cm(5.6)]
+            w.set(qn('w:type'), 'dxa'); w.set(qn('w:w'), str(sum(int(x.twips) for x in widths)))
+            grid = t._tbl.tblGrid                                      # Word and LibreOffice read the grid widths
+            for gc, wd in zip(grid.findall(qn('w:gridCol')), widths):
+                gc.set(qn('w:w'), str(int(wd.twips)))
+            for row in t.rows:
+                for c, wd in zip(row.cells, widths):
+                    c.width = wd
+                    for par in c.paragraphs:
+                        for run in par.runs:
+                            run.font.size = Pt(8)
     d.save(path)
 
 
@@ -186,10 +203,11 @@ def main():
         warn('Leaflet is not bundled under sources/lib/leaflet/: the map would need a CDN')
 
     if not check_only and '--no-docx' not in sys.argv:
-        for parts, title, name in ((MANUAL, 'MDMS-Cy User Manual', 'MDMS-Cy_User_Manual.docx'),
-                                   (SEPARATE, 'MDMS-Cy: Contention, Security and Extension',
-                                    'MDMS-Cy_Contention_Security_Extension.docx')):
-            f = to_docx(parts, title, name)
+        import manual_concise                  # printed manual is «συνοπτικό» (spec V.A): concise build of docs 21/22/20
+        for parts, title, name, tf in ((MANUAL, 'MDMS-Cy User Manual', 'MDMS-Cy_User_Manual.docx', manual_concise.shorten),
+                                       (SEPARATE, 'MDMS-Cy: Contention, Security and Extension',
+                                        'MDMS-Cy_Contention_Security_Extension.docx', None)):
+            f = to_docx(parts, title, name, tf)
             if f:
                 entries.append(('docx/' + name, f))
 
