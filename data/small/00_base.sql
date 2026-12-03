@@ -150,10 +150,10 @@ INSERT RULE_FOR (RuleID, ObisCode) VALUES
 SET IDENTITY_INSERT GEOFENCE ON;
 INSERT GEOFENCE (GeofenceID, Name, MinLat, MinLon, MaxLat, MaxLon) VALUES
   (1, N'Κύπρος', 34.5, 32.2, 35.75, 34.6),
-  (2, N'Επαρχία Λευκωσίας', 35.05, 33.2, 35.25, 33.5),
+  (2, N'Επαρχία Λευκωσίας', 35.0, 33.28, 35.17, 33.45),
   (3, N'Επαρχία Λεμεσού', 34.62, 32.95, 34.76, 33.15),
   (4, N'Αγλαντζιά LV', 35.13, 33.37, 35.16, 33.41),
-  (5, N'Άγιος Αντώνιος LV', 35.16, 33.36, 35.18, 33.38),
+  (5, N'Άγιος Αντώνιος LV', 35.16, 33.36, 35.17, 33.374),
   (6, N'Λεμεσός Κέντρο LV', 34.67, 33.03, 34.69, 33.06);
 SET IDENTITY_INSERT GEOFENCE OFF;
 
@@ -163,14 +163,14 @@ INSERT TRANSFORMER (TransformerID, Name, Latitude, Longitude, GeofenceID, Parent
   (2, N'T-NIC Λευκωσία', 35.17, 33.36, 2, 1),
   (3, N'T-LIM Λεμεσός', 34.68, 33.04, 3, 1),
   (4, N'T-NIC-AGL', 35.145, 33.39, 4, 2),
-  (5, N'T-NIC-AGA', 35.17, 33.37, 5, 2),
+  (5, N'T-NIC-AGA', 35.165, 33.367, 5, 2),
   (6, N'T-LIM-CEN', 34.68, 33.045, 6, 3);
 SET IDENTITY_INSERT TRANSFORMER OFF;
 
 SET IDENTITY_INSERT PREMISE ON;
 INSERT PREMISE (PremiseID, Address, PostalCode, Latitude, Longitude, UsageType, ParishID, SchemeID) VALUES
   (1, N'Λεωφ. Αγλαντζιάς 10', N'2108', 35.145, 33.39, N'Residential', 2, 1),
-  (2, N'Οδός Αγίου Αντωνίου 5', N'1070', 35.17, 33.37, N'Residential', 1, 1),
+  (2, N'Οδός Αγίου Αντωνίου 5', N'1070', 35.163, 33.367, N'Residential', 1, 1),
   (3, N'Οδός Ανεξαρτησίας 20', N'3036', 34.68, 33.045, N'Residential', 3, 2),
   (4, N'Λεωφ. Αγλαντζιάς 44', N'2108', 35.142, 33.395, N'Commercial', 2, 1),
   (5, N'Οδός Γλάδστωνος 7', N'3040', 34.682, 33.04, N'Residential', 3, 1);
@@ -231,7 +231,7 @@ SET IDENTITY_INSERT SERVICE_REQUEST OFF;
 SET IDENTITY_INSERT METER ON;
 INSERT METER (MeterID, SerialNumber, NetworkID, Firmware, MaxLoadAmps, Latitude, Longitude, Status, ModelID, CommTypeID, TransformerID) VALUES
   (1, N'SN-0001', N'EAC-NIC-1001', N'1.4.2', 60, 35.145, 33.39, N'Active', 1, 1, 4),
-  (2, N'SN-0002', N'EAC-NIC-1002', N'1.4.2', 60, 35.17, 33.37, N'Active', 1, 1, 5),
+  (2, N'SN-0002', N'EAC-NIC-1002', N'1.4.2', 60, 35.163, 33.367, N'Active', 1, 1, 5),
   (3, N'SN-0003', N'EAC-LIM-2001', N'2.0.1', 80, 34.68, 33.045, N'Active', 2, 3, 6),
   (4, N'SN-0004', N'EAC-NIC-1003', N'2.0.1', 100, 35.142, 33.395, N'Active', 2, 2, 4),
   (5, N'SN-0005', N'EAC-LIM-2002', N'1.4.2', 60, 34.682, 33.04, N'Pending confirmation', 1, 1, 6);

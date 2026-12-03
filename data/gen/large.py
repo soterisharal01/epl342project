@@ -12,10 +12,14 @@ import json
 import os
 import random
 import re
+import sys
 from datetime import datetime, timedelta, date
 
 R = random.Random(342100)
+G = random.Random(342101)     # geography only, so the other random data do not depend on the map
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import geo as GEOM      # noqa: E402  coarse occupied-area / land polygons
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUTDIR = os.path.join(ROOT, 'data', 'large')
 IMPORT = os.path.join(ROOT, 'sql', 'import.sql')
@@ -119,33 +123,84 @@ LAST = ['Γεωργίου', 'Ιωάννου', 'Παπαδόπουλος', 'Χα�
 STREETS = ['Λεωφ. Μακαρίου', 'Οδός Ερμού', 'Οδός Αρχιεπισκόπου', 'Οδός Ηρώων', 'Λεωφ. Στροβόλου', 'Οδός Κύκνων',
            'Οδός Ελευθερίας', 'Οδός Ομήρου', 'Οδός Ιπποκράτους', 'Οδός Αθηνών', 'Οδός Ρήγα Φεραίου', 'Οδός Σταδίου']
 
-# ---------------------------------------------------------------- grid: new subtrees under base 2 and 3
-# base: geofence 2 = (35.05,33.20)-(35.25,33.50), 3 = (34.62,32.95)-(34.76,33.15); base leaves 4,5 / 6 stay untouched.
-GEO, TRF, LEAVES = [], [], []     # LEAVES: (transformer id, bbox)
-mids = [  # name, parent, bbox, rows, cols
-    ('A', 2, (35.06, 33.22, 35.12, 33.48), 2, 5, 'NIC'),
-    ('B', 2, (35.19, 33.22, 35.24, 33.48), 2, 5, 'NIC'),
-    ('C', 3, (34.63, 32.96, 34.66, 33.14), 2, 5, 'LIM'),
-    ('D', 3, (34.71, 32.96, 34.75, 33.14), 2, 5, 'LIM'),
+# ---------------------------------------------------------------- real geography (MAP-1)
+# Hierarchy: root 1 > districts (2 Nicosia, 3 Limassol from base; 100044-100046 Larnaca, Paphos, Famagusta free area appended)
+# > [substation MV: 100000-100003 under 2 and 3] > leaf LV transformer on a real neighbourhood/village (100004-100043).
+# Everything is in the Republic-controlled area: data/gen/geo.py asserts it for every box and point.
+GEO, TRF, LEAVES = [], [], []     # LEAVES: (transformer id, bbox, parish key)
+H = 0.007                          # half side of a leaf box (about 1.5 km square)
+# (substation, parent, city code, [(greek name, latin name, centroid lat, centroid lon), ...])
+MIDS = [
+    ('A', 2, 'NIC', [('Λακατάμια', 'LAKATAMIA', 35.100, 33.318), ('Λατσιά', 'LATSIA', 35.097, 33.363),
+                     ('Έγκωμη', 'EGKOMI', 35.150, 33.322), ('Στρόβολος', 'STROVOLOS', 35.131, 33.347),
+                     ('Ακρόπολη', 'AKROPOLI', 35.123, 33.322), ('Ανθούπολη', 'ANTHOUPOLI', 35.108, 33.345)]),
+    ('B', 2, 'NIC', [('Τσέρι', 'TSERI', 35.108, 33.410), ('Γέρι', 'GERI', 35.090, 33.440),
+                     ('Δάλι', 'DALI', 35.020, 33.415), ('Δευτερά', 'DEFTERA', 35.072, 33.390),
+                     ('Αλάμπρα', 'ALAMBRA', 35.050, 33.440), ('Νήσου', 'NISOU', 35.065, 33.435)]),
+    ('C', 3, 'LIM', [('Ζακάκι', 'ZAKAKI', 34.666, 33.005), ('Ύψωνας', 'YPSONAS', 34.683, 32.968),
+                     ('Τραχώνι', 'TRACHONI', 34.690, 32.990), ('Λινόπετρα', 'LINOPETRA', 34.702, 32.972),
+                     ('Μέσα Γειτονιά', 'MESA-GEITONIA', 34.699, 33.022), ('Κάτω Πολεμίδια', 'KATO-POLEMIDIA', 34.705, 33.038)]),
+    ('D', 3, 'LIM', [('Άγιος Αθανάσιος', 'AG-ATHANASIOS', 34.703, 33.088), ('Γερμασόγεια', 'GERMASOGEIA', 34.722, 33.102),
+                     ('Άγιος Τύχωνας', 'AG-TYCHONAS', 34.735, 33.140), ('Άνω Πολεμίδια', 'ANO-POLEMIDIA', 34.730, 33.043)]),
 ]
+# new L2 districts (ids appended after the leaves): name, latin, leaves
+DISTRICTS = [
+    ('Επαρχία Λάρνακας', 'LAR', 'Λάρνακα', [('Αραδίππου', 'ARADIPPOU', 34.957, 33.585), ('Λιβάδια', 'LIVADIA', 34.935, 33.620),
+                                           ('Δρομολαξιά', 'DROMOLAXIA', 34.890, 33.585), ('Ορόκλινη', 'OROKLINI', 34.975, 33.655),
+                                           ('Κίτι', 'KITI', 34.845, 33.575), ('Λάρνακα Κέντρο', 'LARNACA-CEN', 34.915, 33.630)]),
+    ('Επαρχία Πάφου', 'PAF', 'Πάφος', [('Κάτω Πάφος', 'KATO-PAFOS', 34.762, 32.425), ('Γεροσκήπου', 'GEROSKIPOU', 34.765, 32.455),
+                                      ('Χλώρακα', 'CHLORAKAS', 34.795, 32.420), ('Πέγεια', 'PEYIA', 34.880, 32.400),
+                                      ('Έμπα', 'EMBA', 34.818, 32.430), ('Τίμη', 'TIMI', 34.725, 32.505)]),
+    ('Επαρχία Αμμοχώστου (ελεύθερη)', 'FAM', 'Αμμόχωστος', [('Παραλίμνι', 'PARALIMNI', 35.040, 33.980), ('Αγία Νάπα', 'AYIA-NAPA', 34.995, 34.000),
+                                                          ('Δερύνεια', 'DERYNEIA', 35.058, 33.960), ('Σωτήρα', 'SOTIRA', 35.027, 33.912),
+                                                          ('Φρενάρος', 'FRENAROS', 35.045, 33.900), ('Πρωταράς', 'PROTARAS', 35.012, 34.052)]),
+]
+
+
+def leaf_box(la, lo):
+    return (round(la - H, 6), round(lo - H, 6), round(la + H, 6), round(lo + H, 6))
+
+
+def bbox_of(boxes, pad):
+    return (round(min(b[0] for b in boxes) - pad, 6), round(min(b[1] for b in boxes) - pad, 6),
+            round(max(b[2] for b in boxes) + pad, 6), round(max(b[3] for b in boxes) + pad, 6))
+
+
 gid = BASE
 mid_ids = {}
-for name, parent, bb, nr, nc, city in mids:
+for name, parent, city, lv in MIDS:      # substations first: ids 100000-100003
     mid_ids[name] = gid
+    bb = bbox_of([leaf_box(x[2], x[3]) for x in lv], 0.001)
     GEO.append((gid, f'Υποσταθμός {city}-{name} MV', *bb))
     TRF.append((gid, f'T-{city}-{name}', round((bb[0] + bb[2]) / 2, 6), round((bb[1] + bb[3]) / 2, 6), gid, parent))
     gid += 1
-for name, parent, bb, nr, nc, city in mids:
-    h = (bb[2] - bb[0]) / nr
-    wd = (bb[3] - bb[1]) / nc
-    for r in range(nr):
-        for c in range(nc):
-            b = (round(bb[0] + h * r + h * 0.1, 6), round(bb[1] + wd * c + wd * 0.1, 6),
-                 round(bb[0] + h * (r + 1) - h * 0.1, 6), round(bb[1] + wd * (c + 1) - wd * 0.1, 6))
-            GEO.append((gid, f'{city}-{name}{r * nc + c + 1:02d} LV', *b))
-            TRF.append((gid, f'T-{city}-{name}{r * nc + c + 1:02d}', round((b[0] + b[2]) / 2, 6), round((b[1] + b[3]) / 2, 6), gid, mid_ids[name]))
-            LEAVES.append((gid, b, 1 if city == 'NIC' else 3))
-            gid += 1
+leaf_gid = gid
+dist_gid = gid + sum(len(m[3]) for m in MIDS) + sum(len(d[3]) for d in DISTRICTS)     # 100044.. appended
+dist_ids = {d[1]: dist_gid + k for k, d in enumerate(DISTRICTS)}
+
+
+def add_leaf(parent_id, city, gr, la, lat, lon, parish):
+    global gid
+    b = leaf_box(lat, lon)
+    GEO.append((gid, f'{gr} LV', *b))
+    TRF.append((gid, f'T-{city}-{la}', lat, lon, gid, parent_id))
+    LEAVES.append((gid, b, parish))
+    gid += 1
+
+
+for name, parent, city, lv in MIDS:
+    for gr, la, lat, lon in lv:
+        add_leaf(mid_ids[name], city, gr, la, lat, lon, 1 if city == 'NIC' else 3)
+for dname, code, town, lv in DISTRICTS:
+    for gr, la, lat, lon in lv:
+        add_leaf(dist_ids[code], code, gr, la, lat, lon, 3)      # only 3 parishes exist in the base data
+assert gid == dist_gid
+for dname, code, town, lv in DISTRICTS:   # districts: tight box around their leaves
+    bb = bbox_of([leaf_box(x[2], x[3]) for x in lv], 0.002)
+    GEO.append((gid, dname, *bb))
+    TRF.append((gid, f'T-{code} {town}', round((bb[0] + bb[2]) / 2, 6), round((bb[1] + bb[3]) / 2, 6), gid, 1))
+    assert dist_ids[code] == gid
+    gid += 1
 NL = len(LEAVES)
 
 # ---------------------------------------------------------------- users
@@ -180,8 +235,12 @@ prosumer = {i for i in reading_idx if i % 7 == 0}           # 6 prosumers
 for i in range(NP):
     leaf = LEAVES[i % NL]
     b = leaf[1]
-    lat = round(R.uniform(b[0] + 0.0005, b[2] - 0.0005), 6)
-    lon = round(R.uniform(b[1] + 0.0005, b[3] - 0.0005), 6)
+    R.random(); R.random()     # keeps the main random stream (invoices, readings...) identical to the old uniform placement
+    while True:      # Gaussian cluster around the leaf transformer (sigma ~ 400 m), clipped to the leaf box
+        lat = round(G.gauss((b[0] + b[2]) / 2, 0.0035), 6)
+        lon = round(G.gauss((b[1] + b[3]) / 2, 0.0042), 6)
+        if b[0] + 0.0004 <= lat <= b[2] - 0.0004 and b[1] + 0.0004 <= lon <= b[3] - 0.0004:
+            break
     if i in prosumer:
         scheme = 2 if i % 10 == 0 else 3
     else:
@@ -389,9 +448,9 @@ fk('TELEMETRY_PACKET', 'MeterID', 'METER', 'MeterID'); fk('RAW_READING', 'Packet
 fk('VALIDATED_READING', 'RunID', 'VEE_RUN', 'RunID'); fk('METER_AGGREGATE', 'MeterID', 'METER', 'MeterID')
 fk('SERVICE_REQUEST', 'UserID', 'USER_ACCOUNT', 'UserID'); fk('SERVICE_REQUEST', 'PremiseID', 'PREMISE', 'PremiseID'); fk('SERVICE_REQUEST', 'MeterID', 'METER', 'MeterID')
 fk('DOCUMENT', 'TechnicianID', 'USER_ACCOUNT', 'UserID'); fk('TRANSFORMER_AGGREGATE', 'TransformerID', 'TRANSFORMER', 'TransformerID')
-# geography: child geofence inside parent, transformer inside own geofence, new transformers only under base 2 and 3
+# geography: child geofence inside parent, transformer inside own geofence, new transformers only under base 1, 2 and 3
 geo = {g[0]: g[2:] for g in GEO}
-base_geo = {2: (35.05, 33.20, 35.25, 33.50), 3: (34.62, 32.95, 34.76, 33.15)}
+base_geo = {1: (34.50, 32.20, 35.75, 34.60), 2: (35.00, 33.28, 35.17, 33.45), 3: (34.62, 32.95, 34.76, 33.15)}
 tr = {t[0]: t for t in TRF}
 for t in TRF:
     g = geo[t[4]]
@@ -399,13 +458,13 @@ for t in TRF:
     assert g[0] <= t[2] <= g[2] and g[1] <= t[3] <= g[3], 'transformer point outside own geofence'
     pb = geo[tr[t[5]][4]] if t[5] in tr else base_geo[t[5]]
     assert pb[0] <= g[0] and pb[1] <= g[1] and g[2] <= pb[2] and g[3] <= pb[3], f'geofence {t[0]} not inside parent'
-assert {t[5] for t in TRF} - set(tr) <= {2, 3}
+assert {t[5] for t in TRF} - set(tr) <= {1, 2, 3}
 parents = {t[5] for t in TRF}
 leaf_ids = {l[0] for l in LEAVES}
 assert not (leaf_ids & parents), 'a leaf has children'
 assert all(m[10] in leaf_ids for m in meters), 'meter on non-leaf'
 # leaf geofences are pairwise disjoint (and disjoint from base leaf geofences 4,5,6)
-boxes = [geo[l[0]] for l in LEAVES] + [(35.13, 33.37, 35.16, 33.41), (35.16, 33.36, 35.18, 33.38), (34.67, 33.03, 34.69, 33.06)]
+boxes = [geo[l[0]] for l in LEAVES] + [(35.13, 33.37, 35.16, 33.41), (35.16, 33.36, 35.17, 33.374), (34.67, 33.03, 34.69, 33.06)]
 for a in range(len(boxes)):
     for b in range(a + 1, len(boxes)):
         A, B = boxes[a], boxes[b]
@@ -439,6 +498,21 @@ for r, v in zip(raw, val):
 tech_ok = [u for u in users if u[3] == 'Technician']
 assert all(u[13] == 'Approved' and u[15] == 2 and u[14] and u[11] and u[12] for u in tech_ok)
 
+# MAP-1: nothing in the occupied area or in the sea (geo.py). Leaf/substation/district boxes, every transformer, premise, meter.
+BASE_LEAF_BOXES = {4: (35.13, 33.37, 35.16, 33.41), 5: (35.16, 33.36, 35.17, 33.374), 6: (34.67, 33.03, 34.69, 33.06)}
+for k, b in BASE_LEAF_BOXES.items():
+    GEOM.check_box(f'base leaf {k}', b)
+GEOM.check_box('base district 2', base_geo[2])
+for g in GEO:
+    is_leaf = g[0] in leaf_ids
+    GEOM.check_box(f'geofence {g[0]} {g[1]}', g[2:], land=is_leaf)     # district/substation boxes may reach into the sea
+for t in TRF:
+    GEOM.check_point(f'transformer {t[0]} {t[1]}', t[2], t[3])
+for p_ in prem:
+    GEOM.check_point(f'premise {p_[0]}', float(p_[3]), float(p_[4]))
+for m_ in meters:
+    GEOM.check_point(f'meter {m_[0]}', m_[5], m_[6])
+assert all(len(p_) == 8 for p_ in prem)
 print('self-checks OK')
 
 # stored-size estimate: department DB cap is 27 MB and system objects use 16.5 MB, so the large set must stay <= 7 MB

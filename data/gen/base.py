@@ -10,9 +10,12 @@
 import json
 import os
 import random
+import sys
 from datetime import datetime, timedelta
 
 random.seed(342)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import geo as GEOM  # noqa: E402  coarse occupied-area / land polygons (MAP-1)
 OUT = os.path.join(os.path.dirname(__file__), '..', 'small', '00_base.sql')
 
 # Κωδικός δοκιμής για ΟΛΟΥΣ τους χρήστες demo: Mdms2026!  (password_hash του PHP, bcrypt)
@@ -129,31 +132,38 @@ insert('RULE_FOR', ['RuleID', 'ObisCode'], rule_for)
 # 1 Κύπρος (ρίζα) -> 2 Λευκωσία, 3 Λεμεσός -> φύλλα 4, 5 (κάτω από 2) και 6 (κάτω από 3)
 geo = [
     (1, 'Κύπρος', 34.50, 32.20, 35.75, 34.60),
-    (2, 'Επαρχία Λευκωσίας', 35.05, 33.20, 35.25, 33.50),
+    (2, 'Επαρχία Λευκωσίας', 35.00, 33.28, 35.17, 33.45),
     (3, 'Επαρχία Λεμεσού', 34.62, 32.95, 34.76, 33.15),
     (4, 'Αγλαντζιά LV', 35.13, 33.37, 35.16, 33.41),
-    (5, 'Άγιος Αντώνιος LV', 35.16, 33.36, 35.18, 33.38),
+    (5, 'Άγιος Αντώνιος LV', 35.16, 33.36, 35.17, 33.374),
     (6, 'Λεμεσός Κέντρο LV', 34.67, 33.03, 34.69, 33.06),
 ]
+# MAP-1: no grid asset in the occupied area or in the sea (the root box is the island envelope and is exempt)
+for g in geo[1:]:
+    GEOM.check_box(f'geofence {g[0]}', g[2:], land=g[0] > 3)
 insert('GEOFENCE', ['GeofenceID', 'Name', 'MinLat', 'MinLon', 'MaxLat', 'MaxLon'], geo, True)
 trans = [
     (1, 'T-ROOT Κύπρος', 35.10, 33.30, 1, None),
     (2, 'T-NIC Λευκωσία', 35.17, 33.36, 2, 1),
     (3, 'T-LIM Λεμεσός', 34.68, 33.04, 3, 1),
     (4, 'T-NIC-AGL', 35.145, 33.39, 4, 2),
-    (5, 'T-NIC-AGA', 35.17, 33.37, 5, 2),
+    (5, 'T-NIC-AGA', 35.165, 33.367, 5, 2),
     (6, 'T-LIM-CEN', 34.68, 33.045, 6, 3),
 ]
+for t in trans:
+    GEOM.check_point(f'transformer {t[0]}', t[2], t[3])
 insert('TRANSFORMER', ['TransformerID', 'Name', 'Latitude', 'Longitude', 'GeofenceID', 'ParentTransformerID'], trans, True)
 
 # ---------------- Υποστατικά, κάτοχοι, συμβόλαια, τιμολόγια ----------------
 prem = [
     (1, 'Λεωφ. Αγλαντζιάς 10', '2108', 35.1450, 33.3900, 'Residential', 2, 1),
-    (2, 'Οδός Αγίου Αντωνίου 5', '1070', 35.1700, 33.3700, 'Residential', 1, 1),
+    (2, 'Οδός Αγίου Αντωνίου 5', '1070', 35.1630, 33.3670, 'Residential', 1, 1),
     (3, 'Οδός Ανεξαρτησίας 20', '3036', 34.6800, 33.0450, 'Residential', 3, 2),   # prosumer, Net Metering
     (4, 'Λεωφ. Αγλαντζιάς 44', '2108', 35.1420, 33.3950, 'Commercial', 2, 1),
     (5, 'Οδός Γλάδστωνος 7', '3040', 34.6820, 33.0400, 'Residential', 3, 1),    # χωρίς κάτοχο ακόμα
 ]
+for pr in prem:
+    GEOM.check_point(f'premise {pr[0]}', pr[3], pr[4])
 insert('PREMISE', ['PremiseID', 'Address', 'PostalCode', 'Latitude', 'Longitude', 'UsageType', 'ParishID', 'SchemeID'], prem, True)
 insert('HOLDING', ['UserID', 'PremiseID', 'StartDate', 'EndDate'],
        [(3, 1, '2026-01-01', None), (3, 2, '2026-03-01', None), (4, 3, '2026-01-01', None), (4, 4, '2026-02-01', None)])
@@ -178,7 +188,7 @@ insert('SERVICE_REQUEST', ['RequestID', 'RequestType', 'Description', 'Status', 
 #  MeterID, Serial, NetworkID, Firmware, Amps, lat, lon, Status, Model, Comm, Transformer, Premise
 meters = [
     (1, 'SN-0001', 'EAC-NIC-1001', '1.4.2', 60, 35.1450, 33.3900, 'Active', 1, 1, 4, 1),
-    (2, 'SN-0002', 'EAC-NIC-1002', '1.4.2', 60, 35.1700, 33.3700, 'Active', 1, 1, 5, 2),
+    (2, 'SN-0002', 'EAC-NIC-1002', '1.4.2', 60, 35.1630, 33.3670, 'Active', 1, 1, 5, 2),
     (3, 'SN-0003', 'EAC-LIM-2001', '2.0.1', 80, 34.6800, 33.0450, 'Active', 2, 3, 6, 3),
     (4, 'SN-0004', 'EAC-NIC-1003', '2.0.1', 100, 35.1420, 33.3950, 'Active', 2, 2, 4, 4),
     (5, 'SN-0005', 'EAC-LIM-2002', '1.4.2', 60, 34.6820, 33.0400, 'Pending confirmation', 1, 1, 6, 5),
