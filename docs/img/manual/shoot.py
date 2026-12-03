@@ -28,6 +28,7 @@ def shot(page, name, full=False):
 def login(browser, user):
     ctx = browser.new_context(viewport={"width": 1280, "height": 900})
     page = ctx.new_page()
+    page.set_default_timeout(180000)    # retention preview / map on the large data set can take a while
     page.goto(BASE + "/index.php")
     page.fill("input[name=username]", user)
     page.fill("input[name=password]", PWD)
@@ -51,6 +52,8 @@ with sync_playwright() as p:
                 continue
             page.goto(f"{BASE}/{role}/{base}")
             page.wait_for_load_state()
+            if base == "50_map.php":    # map tiles load after the page: wait, or the shot has blank squares
+                page.wait_for_load_state("networkidle"); page.wait_for_timeout(4000)
             shot(page, f"{role}-{os.path.splitext(base)[0]}")
         if role == "tso":
             page.goto(f"{BASE}/tso/20_state.php")

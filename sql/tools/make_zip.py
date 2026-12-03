@@ -117,7 +117,13 @@ def prepare_markdown(parts, title):
             return f'![{m.group(1)}]({full.replace(os.sep, "/")})'
 
         text = re.sub(r'!\[([^\]]*)\]\(([^)\s]+)\)', fix_img, text)
-        chunks.append(text.strip() + '\n')
+        lines = []
+        for line in text.split('\n'):    # blank line before a bullet list that follows a paragraph line, else pandoc glues them
+            if line.startswith('- ') and lines and lines[-1].strip() and not re.match(r'\s*- |\s{2,}\S', lines[-1]) \
+                    and not lines[-1].startswith(('|', '>')):
+                lines.append('')
+            lines.append(line)
+        chunks.append('\n'.join(lines).strip() + '\n')
         used.append(rel)
     return head + '\n\n'.join(chunks), used
 
@@ -141,8 +147,32 @@ def to_docx(parts, title, outname):
             subprocess.run(['pandoc', '-f', fmt, '-o', out] + args, input=md.encode('utf-8'), check=True)
         except (OSError, subprocess.CalledProcessError):
             sys.exit('No pandoc found: run  python -m pip install pypandoc_binary')
+    full_width_tables(out)
     print(f'built {os.path.relpath(out, ROOT)} from: ' + ', '.join(used))
     return out
+
+
+def full_width_tables(path):
+    """Every table spans the full text width (pandoc leaves short tables at their natural, narrow width)."""
+    try:
+        import docx
+        from docx.oxml.ns import qn
+        from docx.oxml import OxmlElement
+    except ImportError:
+        warn('python-docx missing (python -m pip install python-docx): tables keep their natural width')
+        return
+    d = docx.Document(path)
+    for t in d.tables:
+        pr = t._tbl.tblPr
+        w = pr.find(qn('w:tblW'))
+        if w is None:
+            w = OxmlElement('w:tblW'); pr.append(w)
+        w.set(qn('w:type'), 'pct'); w.set(qn('w:w'), '5000')
+        lay = pr.find(qn('w:tblLayout'))
+        if lay is None:
+            lay = OxmlElement('w:tblLayout'); pr.append(lay)
+        lay.set(qn('w:type'), 'autofit')
+    d.save(path)
 
 
 def main():
