@@ -83,7 +83,7 @@ Login `dso1`.
 ### 17:00 to 21:00, 5. TSO (Presenter 2), shows III.4
 
 Login `tso1`.
-1. "Δέντρο μετασχηματιστών": expand the tree: `T-ROOT` (L1) → `T-NIC` (L2) → `T-NIC-A` (L3) → leaf `T-NIC-A01` (L4, with meters, among them `SN-DEMO-PRO1`). Say: recursive query from the root; totals per level (leaf, middle, root); each node has its own geofence.
+1. "Δέντρο μετασχηματιστών": expand the tree: `T-ROOT` (L1) → `T-NIC` (L2) → `T-NIC-A` (L3) → leaf `T-NIC-LAKATAMIA` (L4, with meters, among them `SN-DEMO-PRO1`). Say: recursive query from the root; totals per level (leaf, middle, root); each node has its own geofence.
 2. "Τρέχουσα κατάσταση": "Ανανέωση τρέχουσας κατάστασης". Say: sum of import/export of the latest validated readings per transformer, stored in an intermediate table with ancestors updated. The newest validated slot is 20/11 05:45 after the VEE of step 4 (before it: 19/11 23:45 with six meters).
 3. "Load shedding": choose a middle transformer, reason, "Αποστολή εντολής". Say: one order and one command per **active** meter under that node, in one transaction.
 4. "Χάρτης δικτύου": the Leaflet map with geofences. Say: Leaflet is bundled inside the app, no CDN.

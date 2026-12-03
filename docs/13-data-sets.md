@@ -35,7 +35,7 @@ Loads **after** `data/small/00_base.sql`. All IDENTITY IDs start at 100000. User
 | Table | Rows |
 |---|---|
 | USER_ACCOUNT | 1,025 (1,000 consumers, 25 approved technicians) |
-| GEOFENCE / TRANSFORMER | 44 / 44 (4 mid-level + 40 new leaves under base transformers 2 and 3) |
+| GEOFENCE / TRANSFORMER | 47 / 47 (4 substations + 40 leaves on real places + 3 appended districts, see Geography below) |
 | PREMISE / HOLDING | 1,100 / 1,100 |
 | BANK_ACCOUNT / SUPPLY_CONTRACT | 800 / 800 |
 | INVOICE / PAYMENT | 2,400 (3 months per contract) / 1,600 |
@@ -45,7 +45,43 @@ Loads **after** `data/small/00_base.sql`. All IDENTITY IDs start at 100000. User
 | RAW_READING / VALIDATED_READING | 30,912 / 30,912 (40 meters x 7 days x 96, 6 prosumers also 2.8.0) |
 | METER_AGGREGATE / TRANSFORMER_AGGREGATE | 322 / 322 (Day rows) |
 
-**Size cap:** each student database on the department server holds at most 27 MB of data (20 MB log), and system objects (catalog, procedure code) already use 16.5 MB. So the large set must stay under about 7 MB stored. The generator estimates it from measured bytes per row x 1.2 (now 6.8 MB) and refuses to write above 7 MB. Total 78,609 rows, still far above "thousands of rows". Import commits every ~2,000 rows (`GO`).
+### Geography of the grid (MAP-1)
+
+The system models the EAC network of the **areas controlled by the Republic of Cyprus**. No geofence, transformer, premise or
+meter lies north of the Green Line (the areas under Turkish occupation), in the sea, or on a port or beach.
+
+**Real buildings.** Every premise (and its meter) is a distinct **OpenStreetMap building centroid** of its leaf's town, taken from the
+committed one-time snapshot `data/gen/osm_buildings.json` (fetched with `data/gen/fetch_osm.py` from the Overpass API, one query per
+district; `fetch_relocate.py` moved villages with too few mapped buildings to the densest nearby square). Commercial and Industrial
+premises take `commercial`/`retail` buildings when the leaf has them. A leaf transformer is the unused building nearest to the centre of
+its premises; a leaf geofence is the bounding box of its premises and transformer plus 0.0004 deg. For coastal leaves the buildings are
+at least 300 m from the coast (120 m for the others) and, if the box still touches the sea, the generator moves them further inland or
+takes the closest compact cluster. The generators read the snapshot offline, so the output is deterministic and needs no network.
+Coordinates are stored with 4 decimals (about 10 m). Buildings and coastline: (c) OpenStreetMap contributors, ODbL
+(https://www.openstreetmap.org/copyright).
+
+**Occupied area and buffer zone.** `data/gen/cyprus_zones.json` (also `sources/lib/cyprus_zones.js` for the map, 53 KB) holds accurate OpenStreetMap polygons: the Northern Cyprus boundary (relation 2514541, its sea part replaced by the OSM coastline) and the United Nations Buffer Zone (relation 3263909), simplified to about 45 m (tools in `data/gen/zones_tools/`). Natural Earth 10m (public domain) was compared but its Northern Cyprus polygon has only 193 vertices, too coarse at city zoom. The generators require every leaf box corner, transformer, premise and meter to be outside **both** the occupied area and the buffer zone (district and substation boxes are bounding rectangles: only their centre is checked). The map draws the occupied area hatched grey («Περιοχές υπό τουρκική κατοχή») and the buffer zone as a light blue band («Νεκρή ζώνη (ΟΗΕ)»). (c) OpenStreetMap contributors, ODbL.
+
+**Assertions** (`large.py`, `base.py`, with `geo.py` + `osmgeo.py`): every leaf box corner is outside the occupied area and the buffer zone; every leaf box has all corners and at least 90% of a 10 x 10 grid on land per the **fine OSM coastline**
+(`data/gen/osm_coast.json`); every transformer, premise and meter is on land, at least 100 m from the coast, outside the occupied
+area and within 30 m of a snapshot building centroid; premises are on distinct buildings; leaf boxes are pairwise disjoint and nested.
+
+| L2 district (geofence, transformer) | Substations (L3) | Leaves (LV, on real places; names in `data/gen/places.py`) |
+|---|---|---|
+| 2 Nicosia (box 35.00-35.17 N, 33.28-33.45 E, ends south of the Green Line) | 100000 NIC-A, 100001 NIC-B | Lakatamia, Latsia, Egkomi, Strovolos, Akropoli, Anthoupoli; Tseri, Geri, Dali, Lakatamia North, Alambra, Nisou. Base leaves 4 Aglantzia and 5 Agios Antonios stay |
+| 3 Limassol | 100002 LIM-C, 100003 LIM-D | Zakaki, Ypsonas, Trachoni, Linopetra, Mesa Geitonia, Kato Polemidia; Agios Athanasios, Germasogeia, Agios Tychonas, Ano Polemidia. Base leaf 6 moved inland to Agios Nikolaos (box 34.690-34.705 N, 33.016-33.034 E) |
+| 100044 Larnaca | none | Aradippou, Livadia, Dromolaxia, Oroklini, Kiti, Larnaca centre |
+| 100045 Paphos | none | Kato Paphos, Geroskipou, Chlorakas, Peyia, Emba, Timi |
+| 100046 Famagusta (free area) | none | Paralimni, Ayia Napa, Deryneia, Sotira, Frenaros, Protaras |
+
+Some centres were moved by `fetch_relocate.py` to the densest nearby square, so a leaf is "the neighbourhood around" its name, not the exact
+village centre. The three new districts hang under the root and are appended after the old IDs, so **no existing ID changed**; row counts are the same except the three
+district rows (47 geofences/transformers). Only three parishes exist in the base data; premises of Larnaca, Paphos and Famagusta use parish 3.
+Base data (coordinates only, `base.py`): base leaf 4 Aglantzia box 35.13-35.16 N, 33.37-33.40 E (its east corner was in the buffer zone); T-NIC (transformer 2) on a real building in south Nicosia near 35.157, 33.345 instead of on the Green Line; geofence 2 narrowed to the free Nicosia part; base leaf 6 "Λεμεσός Κέντρο" moved from the sea/port area to
+inland Limassol; premises 1-5, meters 1-5 and transformers 1-6 snapped to real buildings. The root geofence 1 stays the island envelope (exempt from the box check).
+`sql/tests/test_tso.sql` locates meter 3 at its new coordinates. Visual checks at street zoom: `docs/img/map-check-*.png`.
+
+**Size cap:** each student database on the department server holds at most 27 MB of data (20 MB log), and system objects (catalog, procedure code) already use 16.5 MB. So the large set must stay under about 7 MB stored. The generator estimates it from measured bytes per row x 1.2 (now 6.8 MB) and refuses to write above 7 MB. Total 78,615 rows, still far above "thousands of rows". Import commits every ~2,000 rows (`GO`).
 
 Import = run `sql/import.sql` in SSMS (`BULK INSERT` on the department server cannot see our files). Decisions B8, B9.
 

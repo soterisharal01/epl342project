@@ -112,6 +112,7 @@ change them only through the schema-change process or in the coordinating sessio
 | TSO-4 | ★ Load shedding on every meter below a transformer | II.D | | 27/11 | ✓ | Agreement X3 |
 | TSO-5 | PHP pages: TSO | IV | TSO-1, TSO-2, TSO-3, TSO-4 | 29/11 | ✓ | |
 | TSO-6 | Leaflet map (bonus +10%) | Bonus | TSO-1 | 2/12 | ✓ | Only if time allows |
+| MAP-1 | Realistic network map: real free-area geography, Greek/English tiles, readable markers | [10](10-tso-transformers.md) | TSO-6 | 3/12 | ✓ | `geo.py` guards, `netmap.js`, Esri tiles; no existing ID changed (+3 district rows) |
 
 ## DAT: large data ([13](13-data-sets.md))
 
@@ -154,7 +155,7 @@ change them only through the schema-change process or in the coordinating sessio
 | FIX-1 | Spec re-check fixes: current state stored for every node (III.4.2, B16); aggregates only from finished VEE days (III.3.2); a new tenant sees nothing of the previous holder (B18) | | 26/11 | ✓ | PR #45 (merged 25/11). Found by a line-by-line check of the spec; 773 OK locally. **After merge: rebuild `sharal01` (REL-1 runbook).** |
 | FIX-2 | Review fixes after FIX-1: pending closes finished months/years whose month row was skipped (late Suspect edit, empty last day); consumer history test passes after November; pending technicians upload documents; unit check on ingestion | FIX-1 | 27/11 | ✓ | PR #46 (merged 25/11). 25/11: full build + tests on a member database in SSMS, 0 FAIL. PR #46 |
 | FIX-3 | Review follow-up: aggregates immutable by trigger; retention purge keeps days without a Day aggregate; explicit isolation levels in 4 procedures (doc 15) | FIX-2 | 27/11 | ✓ | PR #47 (merged 25/11). 792 OK locally; `main` with #46 + #47 run in SSMS on a member database 25/11: 0 FAIL. Schema change (2 triggers): **every member rebuilds; rebuild `sharal01` after merge** |
-| DEMO-1 | Ready-to-demo database state for the live exam (course announcement): prosumer login, pending technician and meter, old meter, VEE bundle, failed packets, GDPR request awaiting the Admin, 3+ level tree | REL-1 | 4/12 | 👀 | `data/demo/40_ready_to_demo.sql` runs last in `build_all.py --release`; audit and logins in [25](25-ready-to-demo.md); `verify_release.sql` section 6. Built, **not run**: the owner of the member database runs it after review |
+| DEMO-1 | Ready-to-demo database state for the live exam (course announcement): prosumer login, pending technician and meter, old meter, VEE bundle, failed packets, GDPR request awaiting the Admin, 3+ level tree | REL-1 | 4/12 | ✓ | `data/demo/40_ready_to_demo.sql` runs last in `build_all.py --release`; audit and logins in [25](25-ready-to-demo.md); `verify_release.sql` section 6. Built, **not run**: the owner of the member database runs it after review |
 
 ## Old IDs
 

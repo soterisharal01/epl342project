@@ -95,7 +95,7 @@ It writes `12.zip` in the repo root (git-ignored) and the two Word files in `bui
 |---|---|
 | `sources/` | The PHP app with Leaflet in `lib/leaflet/`, **without `config.php`**; `config.example.php` is the template |
 | `sql/` | `create.sql`, `drop.sql`, `import.sql`, `select.sql`, `indexes.sql`, `procs_*.sql`, `tests/`, `perf/`, `tools/` (not the generated `sql/build/`) |
-| `data/` | `small/00_base.sql`, `demo/40_ready_to_demo.sql`, `large/*.dat` (26 files, 78,609 rows in total), `gen/` generators |
+| `data/` | `small/00_base.sql`, `demo/40_ready_to_demo.sql`, `large/*.dat` (26 files, 78,615 rows in total), `gen/` generators |
 | `docx/` | `MDMS-Cy_User_Manual.docx`: docs 21 (manual), 22 (final ER), 20 (data dictionary). `MDMS-Cy_Contention_Security_Extension.docx`: docs 15 (contention), 16 (security), 17 (extension), 14 (indexes, before/after, 10,000-request test) |
 
 The builder prints a manifest, always leaves `config.php`, `.env` and key files out, and **refuses to build** (exit code 2) if a line that looks like a password assignment would go into the zip. Missing documents (for example 21 or 22 while their PRs are open) are skipped with a `WARNING`: **run it again after those PRs are merged** and read the warnings; there must be none. `python sql/tools/make_zip.py --check-only` runs only the scan.

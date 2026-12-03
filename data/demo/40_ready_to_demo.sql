@@ -39,15 +39,14 @@ GO
 
 -- ---------------------------------------------------------------------------------------------
 -- 2. prosumer1: καταχώριση (διαδικασία), υποστατικό (διαδικασία), μετρητής, συμβόλαιο, τιμολόγια
---    Υποστατικό στον μετασχηματιστή-φύλλο T-NIC-A01 (L1 T-ROOT -> L2 T-NIC -> L3 T-NIC-A -> φύλλο).
+--    Υποστατικό στον μετασχηματιστή-φύλλο T-NIC-LAKATAMIA (L1 T-ROOT -> L2 T-NIC -> L3 T-NIC-A -> φύλλο).
 -- ---------------------------------------------------------------------------------------------
 DECLARE @pw VARCHAR(255) = '$2y$10$9.385gryv47XiLky6c9V8O8Q4hKNuLvd3U/2gssSr7furIeuVaorS';
 DECLARE @op INT = (SELECT UserID FROM USER_ACCOUNT WHERE Username = 'operator');
 DECLARE @tech INT = (SELECT UserID FROM USER_ACCOUNT WHERE Username = 'tech1');
-DECLARE @tr INT = 100004;   -- leaf T-NIC-A01 (ID fixed by the large set; coordinates below are its geofence centre)
+DECLARE @tr INT = 100004;   -- leaf T-NIC-LAKATAMIA (ID fixed by the large set; coordinates below are those of a real meter of the leaf)
 DECLARE @lat DECIMAL(9,6), @lon DECIMAL(9,6);
-SELECT @lat = (g.MinLat + g.MaxLat) / 2, @lon = (g.MinLon + g.MaxLon) / 2
-FROM TRANSFORMER t JOIN GEOFENCE g ON g.GeofenceID = t.GeofenceID WHERE t.TransformerID = @tr;
+SELECT TOP 1 @lat = Latitude, @lon = Longitude FROM METER WHERE TransformerID = @tr ORDER BY MeterID DESC;   -- a real building of the leaf (MAP-1)
 DECLARE @u INT, @p INT, @m INT, @t INT, @b INT, @c INT, @i1 INT;
 CREATE TABLE #r (Id INT);
 
@@ -89,15 +88,14 @@ DROP TABLE #r;
 GO
 
 -- ---------------------------------------------------------------------------------------------
--- 3. consumer3: ο καταναλωτής του αιτήματος GDPR (υποστατικό στο φύλλο T-LIM-C01, Λεμεσός)
+-- 3. consumer3: ο καταναλωτής του αιτήματος GDPR (υποστατικό στο φύλλο T-LIM-AG-TYCHONAS, Λεμεσός)
 -- ---------------------------------------------------------------------------------------------
 DECLARE @pw VARCHAR(255) = '$2y$10$9.385gryv47XiLky6c9V8O8Q4hKNuLvd3U/2gssSr7furIeuVaorS';
 DECLARE @op INT = (SELECT UserID FROM USER_ACCOUNT WHERE Username = 'operator');
 DECLARE @tech INT = (SELECT UserID FROM USER_ACCOUNT WHERE Username = 'tech1');
-DECLARE @tr INT = 100024;   -- leaf T-LIM-C01
+DECLARE @tr INT = 100024;   -- leaf T-LIM-AG-TYCHONAS
 DECLARE @lat DECIMAL(9,6), @lon DECIMAL(9,6);
-SELECT @lat = (g.MinLat + g.MaxLat) / 2, @lon = (g.MinLon + g.MaxLon) / 2
-FROM TRANSFORMER t JOIN GEOFENCE g ON g.GeofenceID = t.GeofenceID WHERE t.TransformerID = @tr;
+SELECT TOP 1 @lat = Latitude, @lon = Longitude FROM METER WHERE TransformerID = @tr ORDER BY MeterID DESC;   -- a real building of the leaf (MAP-1)
 DECLARE @u INT, @p INT, @m INT, @t INT, @b INT, @c INT, @i INT;
 CREATE TABLE #r (Id INT);
 
@@ -144,16 +142,15 @@ DROP TABLE #r;
 GO
 
 -- ---------------------------------------------------------------------------------------------
--- 4. Ενεργός μετρητής SN-DEMO-OLD1 με ιστορικό > 1 έτους, στο υποστατικό του consumer2 (φύλλο T-NIC-B01),
+-- 4. Ενεργός μετρητής SN-DEMO-OLD1 με ιστορικό > 1 έτους, στο υποστατικό του consumer2 (φύλλο T-NIC-ALAMBRA),
 --    μαζί με αίτημα βλάβης (Submitted) από τον κάτοχο: ο operator δημιουργεί από αυτό την εργασία Replacement.
 -- ---------------------------------------------------------------------------------------------
 DECLARE @op INT = (SELECT UserID FROM USER_ACCOUNT WHERE Username = 'operator');
 DECLARE @tech INT = (SELECT UserID FROM USER_ACCOUNT WHERE Username = 'tech1');
 DECLARE @u INT = (SELECT UserID FROM USER_ACCOUNT WHERE Username = 'consumer2');
-DECLARE @tr INT = 100014;   -- leaf T-NIC-B01
+DECLARE @tr INT = 100014;   -- leaf T-NIC-ALAMBRA
 DECLARE @lat DECIMAL(9,6), @lon DECIMAL(9,6);
-SELECT @lat = (g.MinLat + g.MaxLat) / 2, @lon = (g.MinLon + g.MaxLon) / 2
-FROM TRANSFORMER t JOIN GEOFENCE g ON g.GeofenceID = t.GeofenceID WHERE t.TransformerID = @tr;
+SELECT TOP 1 @lat = Latitude, @lon = Longitude FROM METER WHERE TransformerID = @tr ORDER BY MeterID DESC;   -- a real building of the leaf (MAP-1)
 DECLARE @p INT, @m INT, @t INT;
 CREATE TABLE #r (Id INT);
 
@@ -307,16 +304,15 @@ DROP TABLE #g; DROP TABLE #g2;
 GO
 
 -- ---------------------------------------------------------------------------------------------
--- 8. Ζωντανή εγκατάσταση: νέο υποστατικό του prosumer1 (φύλλο T-NIC-A03) και εργασία Installation (Assigned) για τον tech1.
+-- 8. Ζωντανή εγκατάσταση: νέο υποστατικό του prosumer1 (φύλλο T-NIC-EGKOMI) και εργασία Installation (Assigned) για τον tech1.
 --    Ο tech1 την αποδέχεται, καταχωρεί μετρητή SN-DEMO-NEW1 / EAC-DEMO-NEW1 (coordinates of the task premise), ο operator τον επιβεβαιώνει.
 -- ---------------------------------------------------------------------------------------------
 DECLARE @op INT = (SELECT UserID FROM USER_ACCOUNT WHERE Username = 'operator');
 DECLARE @tech INT = (SELECT UserID FROM USER_ACCOUNT WHERE Username = 'tech1');
 DECLARE @u INT = (SELECT UserID FROM USER_ACCOUNT WHERE Username = 'prosumer1');
 DECLARE @p INT;
-DECLARE @lat DECIMAL(9,6), @lon DECIMAL(9,6);   -- centre of leaf 100006 (T-NIC-A03), read at runtime
-SELECT @lat = (g.MinLat + g.MaxLat) / 2, @lon = (g.MinLon + g.MaxLon) / 2
-FROM TRANSFORMER t JOIN GEOFENCE g ON g.GeofenceID = t.GeofenceID WHERE t.TransformerID = 100006;
+DECLARE @lat DECIMAL(9,6), @lon DECIMAL(9,6);   -- coordinates of a real meter of leaf 100006 (T-NIC-EGKOMI), read at runtime
+SELECT TOP 1 @lat = Latitude, @lon = Longitude FROM METER WHERE TransformerID = 100006 ORDER BY MeterID DESC;   -- a real building of the leaf (MAP-1)
 CREATE TABLE #r (Id INT);
 INSERT #r EXEC sp_consumer_add_premise @UserID = @u, @Address = N'Οδός Νέας Εγκατάστασης 8, Λευκωσία', @PostalCode = '2108',
      @Latitude = @lat, @Longitude = @lon, @UsageType = 'Residential', @ParishID = 2, @SchemeID = 2, @StartDate = '2026-11-20';
