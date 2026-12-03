@@ -2,36 +2,28 @@
 
 > Written by `finish` at the end of every session and read first by `start`. The newest copy on any branch wins.
 
-**Written:** 2026-11-25 14:50 UTC · Merged this session: #44 REL-1 record, #45 FIX-1, #46 FIX-2, #47 FIX-3. No PR is open.
+**Written:** 2026-12-03 21:40 UTC · Merged this session: #52 DSO page fix, #53 course-site facts, #54 DEMO-1 ready-to-demo data,
+#55 MAP-1 realistic map, #56 DOC-7 concise manual, and the final deliverables (REL-11).
 
-## What the session did
-- Reviewed #44 and #45 against the assignment PDF, merged both.
-- Independent review of the whole project against the PDF (every section III.1–III.5 and IV). Fixes in #46 (FIX-2):
-  months/years closed by `sp_dso_build_aggregates_pending` after a late edit; consumer test that failed from 1/12;
-  Pending technicians can log in and upload the documents their approval needs (before, a new technician could never be approved);
-  ingestion refuses an item whose `unit` differs from `OBIS_CODE.Unit`.
-- #47 (FIX-3, another session) reviewed and merged: immutable aggregates (2 triggers), purge keeps days without a Day aggregate,
-  explicit isolation levels. The overlapping parts of #46 were removed before merging, so each change exists once.
-- Checked the deployed site `~sharal01/mdms` from outside a login (VPN): all 45 protected pages redirect to login, include files
-  return nothing, no directory listing, no SQL/PHP error text, server PHP 8.0.30 (the code uses nothing newer).
-
-## Database state
-- A member database: `main` at 94675c3 (#46 + #47) built with `build_all.py --drop --tests` and run in SSMS on 25/11:
-  "Query executed successfully", **0 lines starting with `FAIL`**. Small data set + test rows.
-- `sharal01`: still the release build of 25/11 **from before #45–#47**. Its schema and pages are out of date.
+## State
+- **Final deliverables are in `deliverables/`** (see its README): `12.zip` (156 files, identical to `main`), the concise user
+  manual (34 pages) and the separate document. Earlier versions are kept in `deliverables/previous/`.
+- **Team review is open:** every member checks the files with the checklist in `deliverables/README.md` and replies "agree"
+  or what to change before 4/12 09:00.
+- Member database `apieri01`: release build + demo data (49 OK / 0 FAIL). The full test build passed 793 OK / 0 FAIL on 3/12.
+- Local demo: WSL PHP on port 8342 (doc 02); map now on real OSM buildings in the free areas, with the occupied area and the UN buffer zone.
 
 ## Next actions
-1. **REL-1 (owner of `sharal01`)**: the schema changed (#45 column, #47 triggers). Follow [docs/23-release.md](23-release.md) steps 1–12
-   again: `build_all.py --release --drop`, run `ALL.sql`, `verify_release.sql`, `select.sql`, copy `sources/` to `~sharal01/public_html/mdms`
-   (four GDPR/reading pages and the technician pages changed), `smoke_site.py`. Then the click checklist (step 13), then REL-1 ✓.
-   In the click checklist also try: register a new technician → log in (sees only «Τα έγγραφά μου») → upload 3 documents → Operator approves.
-2. **Every member**: rebuild your own database (drop → create → procedures → data), because of the new triggers.
-3. **REL-3 (3/12)**: rehearsal with [docs/24-demo-script.md](24-demo-script.md). November is a past month by then: in the consumer demo buy
-   November history first.
-4. **REL-4 (4/12 before 11:00)**: `python sql/tools/make_zip.py`, print `build/docx/`, upload `12.zip` to Moodle.
+1. **4/12 before 11:00:** after the team agrees, upload `deliverables/12.zip` to Moodle; check it opens after upload.
+   If anything changes before that, rebuild with `python sql/tools/make_zip.py` and copy the three files into `deliverables/`.
+2. **Print** `deliverables/MDMS-Cy_User_Manual.docx` and `MDMS-Cy_Contention_Security_Extension.docx` (and optionally
+   `docs/img/er/erdplus/er-full.png` on A3) for the lab.
+3. **Before 7/12 (REL-1, owner of `sharal01`):** rebuild and redeploy with `docs/23-release.md`
+   (`build_all.py --release --drop`, `verify_release.sql` must be all OK, `smoke_site.py` on the live URL).
+4. **Book the lab slot with the TA (evaluation 7–8/12); REL-3 rehearsal** with `docs/24-demo-script.md` (fill Presenter 1–4);
+   rebuild the demo database after the rehearsal (VEE and GDPR scenarios are single use).
+5. **By 10/12:** second submission: the ready-to-demo data (`docs/25-ready-to-demo.md`).
 
-## Warnings and open questions
-- A day whose Suspect value is never edited gets no Day aggregate, so the purge now keeps its raw rows past 36 months too (#47 comment).
-  Optional follow-up: delete rows older than 36 months even without an aggregate.
-- Be ready to explain at the exam: geofence hierarchy stored as a transformer tree (B16); market data per leaf transformer only;
-  document/task/command types are CHECK lists (a new type is a schema change); `mdms_purge` is a convention, not a security boundary.
+## Warnings
+- No grading guide is published yet (spec section VI); a question to the professor was drafted.
+- `make_zip.py` now builds the **concise** manual (`sql/tools/manual_concise.py`); the full Markdown stays in `docs/20`, `21`, `22`.
