@@ -21,7 +21,15 @@
 - **Project evaluation is in the lab on 7–8/12/2026.** Each team books a slot with the course TA (course news on the course home page).
 - **No grading guide is published.** Spec section VI ("Project grading scheme") still says a detailed points guide "will be announced soon". The copy on the course site is the same as ours. The competitions page says only that the project is assessed "through a number of criteria outlined in the project description". So the only criteria are the ones in section V.C, below.
 - **Section V.C criteria:** correct conceptual and relational schema; correct behaviour; performance (response time and/or concurrency); extent of implementation; originality. The spec is a **minimum**, and extra features count. The best teams are listed on the course competitions page.
-- Check Moodle for a late grading guide before the evaluation.
+- **The TA's answer (3/12, by e-mail): no detailed grading guide will be given.** The general criteria:
+  - **correctness and completeness** carry the grade;
+  - **performance and concurrency are part of correctness**;
+  - **originality** mainly earns extra marks or makes up for losses;
+  - for the design, **mainly the ER diagram, less the relational model**.
+- **What follows for the exam:** every member must be able to explain the final ER (entities, weak entities, M:N
+  relationships, cardinalities, the ER→relational mapping rules in [22](22-er-diagram.md)) and show that each ★ function
+  works; be ready for the concurrency and index questions in [24](24-demo-script.md). The printed manual keeps the ER and
+  the mapping rules and leaves out the relational diagram (it stays in `docs/img/er/relational.png`).
 Graded: correct ER and schema, correct behaviour, performance and concurrency, extent of implementation, originality.
 
 ## Timeline
