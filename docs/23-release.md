@@ -16,26 +16,26 @@ Who: the owner of `sharal01`. Where: Windows, in the repo, on `main` after all P
 2. **Save the login once** (skip if `%USERPROFILE%\.mdms_sql.xml` exists): `powershell -ExecutionPolicy Bypass -File sql\tools\save_credential.ps1`. Use the `sharal01` SQL login. The password stays on this PC (encrypted), never in the repo.
 3. **Generate the release script** (nothing runs yet):
    `python sql/tools/build_all.py --release --drop`
-   It writes `sql/build/ALL.sql` with this order: `drop.sql` → `create.sql` → `procs_*.sql` → `indexes.sql` → `data/small/00_base.sql` → `sql/import.sql`. It has **no tests** and not the extra small files (the 27 MB cap), and it turns Query Store off at the start. Without `--drop` the drop is left out (for a database that is already empty).
+   It writes `sql/build/ALL.sql` with this order: `drop.sql` → `create.sql` → `procs_*.sql` → `indexes.sql` → `data/small/00_base.sql` → `sql/import.sql` → `data/demo/40_ready_to_demo.sql` (the ready-to-demo state for the exam, see [25](25-ready-to-demo.md)). It has **no tests** and not the extra small files (the 27 MB cap), and it turns Query Store off at the start. Without `--drop` the drop is left out (for a database that is already empty).
 4. **Run it** on the demo database. Only the owner, and only on `sharal01`:
    `powershell -ExecutionPolicy Bypass -File sql\tools\run_sql.ps1 -File sql\build\ALL.sql -AllowDestructive -Timeout 1200`
    (or open `ALL.sql` in SSMS with `sharal01` selected top left and press Execute). It stops at the first error. If it stops: read the message, do not edit `ALL.sql` by hand, tell the team, fix in the repo, run again from step 3 (the `--drop` makes the run repeatable).
 5. **Check the result** (read-only; every line must say `OK`):
    `powershell -ExecutionPolicy Bypass -File sql\tools\run_sql.ps1 -File sql\tools\verify_release.sql`
-   It reports: used space (must be under **27 MB**), Query Store off, row counts of the large set, the three indexes, and the eight demo users.
+   It reports: used space (must be under **27 MB**), Query Store off, row counts of the large set plus the demo additions, the three indexes, the demo users, and section 6 (DEMO-1): every ready scenario of [25](25-ready-to-demo.md) (more than 10,000 rows, role accounts, prosumer, pending technician, pending meter, old meter, VEE bundle, failed packets, GDPR request awaiting the Admin, 3-level transformer tree).
 
 | Check | Expected |
 |---|---|
 | `UsedMB` | under 27 (the large set needs about 7 MB, system objects about 16.5 MB) |
 | Query Store | off |
-| USER_ACCOUNT (large, ID ≥ 100000) | 1,025 |
-| PREMISE (large) | 1,100 |
-| METER (large) | 1,000 |
-| INVOICE (large) | 2,400 |
-| PAYMENT (large) | 1,600 |
-| RAW_READING / VALIDATED_READING (large meters) | 30,912 each |
-| METER_AGGREGATE (large) | 322 |
-| TELEMETRY_PACKET (large) | 280 |
+| USER_ACCOUNT (large + demo, ID ≥ 100000) | 1,027 |
+| PREMISE (large + demo) | 1,104 |
+| METER (large + demo) | 1,003 |
+| INVOICE (large + demo) | 2,406 |
+| PAYMENT (large + demo) | 1,604 |
+| RAW_READING / VALIDATED_READING (large + demo meters) | 33,984 each |
+| METER_AGGREGATE (large + demo) | 768 |
+| TELEMETRY_PACKET (large + demo) | 311 |
 | Base users | 10 |
 | Indexes | `IX_INVOICE_User_IssueDate`, `IX_FIELD_TASK_Technician_Status`, `IX_RAW_READING_Pending` |
 
@@ -95,7 +95,7 @@ It writes `12.zip` in the repo root (git-ignored) and the two Word files in `bui
 |---|---|
 | `sources/` | The PHP app with Leaflet in `lib/leaflet/`, **without `config.php`**; `config.example.php` is the template |
 | `sql/` | `create.sql`, `drop.sql`, `import.sql`, `select.sql`, `indexes.sql`, `procs_*.sql`, `tests/`, `perf/`, `tools/` (not the generated `sql/build/`) |
-| `data/` | `small/00_base.sql`, `large/*.dat` (26 files, 78,615 rows in total), `gen/` generators |
+| `data/` | `small/00_base.sql`, `demo/40_ready_to_demo.sql`, `large/*.dat` (26 files, 78,615 rows in total), `gen/` generators |
 | `docx/` | `MDMS-Cy_User_Manual.docx`: docs 21 (manual), 22 (final ER), 20 (data dictionary). `MDMS-Cy_Contention_Security_Extension.docx`: docs 15 (contention), 16 (security), 17 (extension), 14 (indexes, before/after, 10,000-request test) |
 
 The builder prints a manifest, always leaves `config.php`, `.env` and key files out, and **refuses to build** (exit code 2) if a line that looks like a password assignment would go into the zip. Missing documents (for example 21 or 22 while their PRs are open) are skipped with a `WARNING`: **run it again after those PRs are merged** and read the warnings; there must be none. `python sql/tools/make_zip.py --check-only` runs only the scan.
