@@ -383,7 +383,7 @@ A remote command of type `Load shed` is created for every meter in its subtree, 
 ![TSO: load shedding](img/manual/tso-40_shed.png)
 *TSO: load shedding.*
 
-**7.5 Map.** A Leaflet map: filled rectangles are leaf geofences, dashed ones higher levels, markers are transformers and meters.
+**7.5 Map.** A Leaflet map of the Republic-controlled areas (labels in Greek or English): thin rectangles are geofences (dashed = districts and substations), large purple circles are district transformers, teal ones substations, blue ones leaf transformers, small circles are meters (green Active, orange Pending confirmation, grey Retired). The hatched grey area, labelled as under Turkish occupation, has no network.
 
 ![TSO: network map](img/manual/tso-50_map.png)
 *TSO: network map.*

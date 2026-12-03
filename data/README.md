@@ -21,8 +21,8 @@ geofences, phases, counters and validated deltas before it writes. Never edit th
 
 ## What is in the large set
 
-IDs from 100000 (usernames `lc_`/`lt_`, serials `LSN-`, NetworkIDs `LEAC-`, IBANs `CY99...`). New transformer subtrees only under
-base 2 and 3 (4 mid-level, 40 leaves, geofences nested, base leaves 4, 5, 6 untouched). Every meter is Active on a leaf with a Done
+IDs from 100000 (usernames `lc_`/`lt_`, serials `LSN-`, NetworkIDs `LEAC-`, IBANs `CY99...`). New transformer subtrees under
+base 2 and 3 (4 substations, 40 leaves on real places of the free areas, geofences nested) and three appended districts (Larnaca, Paphos, Famagusta free area, ids 100044-100046); base leaves 4, 5, 6 keep their ids (see docs/13-data-sets.md, Geography). Every meter is Active on a leaf with a Done
 `Installation` task and a Confirmed installation (ConfirmedBy 2). Readings: 40 meters (1 per leaf), 2026-11-01..07, 96 per day,
 1.8.0 (+ 2.8.0 for 6 prosumers), all `Validated`, one VEE run (100000). Counters never decrease (2.8.0 is flat at night). Validated
 `ValidatedAt` is the column default (load time) to save space. One packet per meter per day with a tiny JSON.
@@ -32,8 +32,8 @@ base 2 and 3 (4 mid-level, 40 leaves, geofences nested, base leaves 4, 5, 6 unto
 | USER_ACCOUNT | 1025 | 100000-101024 |
 | CONSUMER_NOTIFICATION_CHANNEL | 1300 | |
 | IN_CATEGORY | 38 | |
-| GEOFENCE | 44 | 100000-100043 |
-| TRANSFORMER | 44 | 100000-100043 |
+| GEOFENCE | 47 | 100000-100046 |
+| TRANSFORMER | 47 | 100000-100046 |
 | PREMISE | 1100 | 100000-101099 |
 | HOLDING | 1100 | |
 | BANK_ACCOUNT | 800 | 100000-100799 |

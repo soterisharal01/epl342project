@@ -35,7 +35,7 @@ Loads **after** `data/small/00_base.sql`. All IDENTITY IDs start at 100000. User
 | Table | Rows |
 |---|---|
 | USER_ACCOUNT | 1,025 (1,000 consumers, 25 approved technicians) |
-| GEOFENCE / TRANSFORMER | 44 / 44 (4 mid-level + 40 new leaves under base transformers 2 and 3) |
+| GEOFENCE / TRANSFORMER | 47 / 47 (4 substations + 40 leaves on real places + 3 appended districts, see Geography below) |
 | PREMISE / HOLDING | 1,100 / 1,100 |
 | BANK_ACCOUNT / SUPPLY_CONTRACT | 800 / 800 |
 | INVOICE / PAYMENT | 2,400 (3 months per contract) / 1,600 |
@@ -45,7 +45,31 @@ Loads **after** `data/small/00_base.sql`. All IDENTITY IDs start at 100000. User
 | RAW_READING / VALIDATED_READING | 30,912 / 30,912 (40 meters x 7 days x 96, 6 prosumers also 2.8.0) |
 | METER_AGGREGATE / TRANSFORMER_AGGREGATE | 322 / 322 (Day rows) |
 
-**Size cap:** each student database on the department server holds at most 27 MB of data (20 MB log), and system objects (catalog, procedure code) already use 16.5 MB. So the large set must stay under about 7 MB stored. The generator estimates it from measured bytes per row x 1.2 (now 6.8 MB) and refuses to write above 7 MB. Total 78,609 rows, still far above "thousands of rows". Import commits every ~2,000 rows (`GO`).
+### Geography of the grid (MAP-1)
+
+The system models the EAC network of the **areas controlled by the Republic of Cyprus**. No geofence, transformer, premise or
+meter lies north of the Green Line (the areas under Turkish occupation) or in the sea. `data/gen/geo.py` holds two coarse
+polygons (occupied area, land) and both generators **fail** if any box corner or point is outside the free land
+(`base.py` for the base rows, `large.py` for every geofence box, transformer, premise and meter). The polygons are
+accurate to a few km: a safety net, not a survey.
+
+| L2 district (geofence, transformer) | Substations (L3) | Leaves (L3/L4, LV, about 1.5 km box on the centroid of a real place) |
+|---|---|---|
+| 2 Nicosia (box 35.00-35.17 N, 33.28-33.45 E, ends south of the Green Line) | 100000 NIC-A, 100001 NIC-B | A: Lakatamia, Latsia, Egkomi, Strovolos, Akropoli, Anthoupoli. B: Tseri, Geri, Dali, Deftera, Alambra, Nisou. Base leaves 4 Aglantzia and 5 Agios Antonios (35.16-35.17 N) stay |
+| 3 Limassol | 100002 LIM-C, 100003 LIM-D | C: Zakaki, Ypsonas, Trachoni, Linopetra, Mesa Geitonia, Kato Polemidia. D: Agios Athanasios, Germasogeia, Agios Tychonas, Ano Polemidia. Base leaf 6 centre stays |
+| 100044 Larnaca | none (leaves directly under the district) | Aradippou, Livadia, Dromolaxia, Oroklini, Kiti, Larnaca centre |
+| 100045 Paphos | none | Kato Paphos, Geroskipou, Chlorakas, Peyia, Emba, Timi |
+| 100046 Famagusta (free area) | none | Paralimni, Ayia Napa, Deryneia, Sotira, Frenaros, Protaras |
+
+Leaf boxes are pairwise disjoint and nested inside their parent box (the generator checks it). Premises are scattered around their
+leaf transformer with a Gaussian (sigma about 400 m) clipped to the leaf box; a meter has the coordinates of its premise.
+The three new districts hang under the root (transformer 1) and are appended after the old IDs, so **no existing ID changed** and
+the row counts are the same except the three new district rows. Only three parishes exist in the base data (Nicosia area 1 and 2,
+Limassol 3); premises of Larnaca, Paphos and Famagusta use parish 3, which is only a catalog value here. Base changes (coordinates only):
+geofence 2 narrowed to the free part of Nicosia district; base leaf 5 moved to the real Agios Antonios (box 35.160-35.170 N, 33.360-33.374 E,
+transformer 5, premise 2 and meter 2 at 35.163, 33.367). The root geofence 1 stays the island envelope and is the only box exempt from the check.
+
+**Size cap:** each student database on the department server holds at most 27 MB of data (20 MB log), and system objects (catalog, procedure code) already use 16.5 MB. So the large set must stay under about 7 MB stored. The generator estimates it from measured bytes per row x 1.2 (now 6.8 MB) and refuses to write above 7 MB. Total 78,615 rows, still far above "thousands of rows". Import commits every ~2,000 rows (`GO`).
 
 Import = run `sql/import.sql` in SSMS (`BULK INSERT` on the department server cannot see our files). Decisions B8, B9.
 

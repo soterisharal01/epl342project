@@ -112,6 +112,7 @@ change them only through the schema-change process or in the coordinating sessio
 | TSO-4 | ★ Load shedding on every meter below a transformer | II.D | | 27/11 | ✓ | Agreement X3 |
 | TSO-5 | PHP pages: TSO | IV | TSO-1, TSO-2, TSO-3, TSO-4 | 29/11 | ✓ | |
 | TSO-6 | Leaflet map (bonus +10%) | Bonus | TSO-1 | 2/12 | ✓ | Only if time allows |
+| MAP-1 | Realistic network map: real free-area geography, Greek/English tiles, readable markers | [10](10-tso-transformers.md) | TSO-6 | 3/12 | 👀 | `geo.py` guards, `netmap.js`, Esri tiles; no existing ID changed (+3 district rows) |
 
 ## DAT: large data ([13](13-data-sets.md))
 

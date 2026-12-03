@@ -10,4 +10,3 @@ The task's PR deletes its row, so finished tasks disappear when merged.
 | Task | Branch | Claimed at (UTC) | Plan |
 |---|---|---|---|
 | DEMO-1 | task/DEMO-1-ready-state | 2026-12-03 13:39 | ready-to-demo DB state required for the exam (course announcement) |
-| MAP-1 | task/MAP-1-realistic-map | 2026-12-03 13:52 | realistic coordinates in free areas only, Greek/English map labels, readable markers |
