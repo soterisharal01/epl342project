@@ -4,11 +4,12 @@
 
 > **Status: complete.** Every page named here was checked against `sources/`, and the screenshots were taken from the running
 > local demo with `img/manual/shoot.py` (rerun it after the demo database is rebuilt). Screenshots show demo data and the
-> display names of the demo users.
+> display names of the demo users. Version 2 (DOC-7): screenshots retaken on the current demo, new section 10 for the ready-to-demo
+> scenarios, new map text, and the behaviour fixes of FIX-1 to FIX-3 described where they matter.
 
 This manual is the printed user manual of the assignment (section V). It has the parts the assignment asks for:
-how to use the system (sections 1–10), design choices (11), extra features (12), difficulties (13), the final ER and the
-data dictionary (14), and limitations and improvements (15). The UI is in Greek, so every button and menu entry is quoted
+how to use the system (sections 1–11), design choices (12), extra features (13), difficulties (14), the final ER and the
+data dictionary (15), and limitations and improvements (16). The UI is in Greek, so every button and menu entry is quoted
 exactly as it appears on screen.
 
 ## Contents
@@ -21,12 +22,13 @@ exactly as it appears on screen.
 7. [TSO (transmission operator)](#7-tso-transmission-operator)
 8. [Supplier](#8-supplier)
 9. [Aggregator](#9-aggregator)
-10. [A full walk-through for the demo](#10-a-full-walk-through-for-the-demo)
-11. [Design choices](#11-design-choices)
-12. [Extra features](#12-extra-features)
-13. [Difficulties we met](#13-difficulties-we-met)
-14. [Final ER and data dictionary](#14-final-er-and-data-dictionary)
-15. [Limitations and possible improvements](#15-limitations-and-possible-improvements)
+10. [Ready-to-demo scenarios and logins](#10-ready-to-demo-scenarios-and-logins)
+11. [A full walk-through for the demo](#11-a-full-walk-through-for-the-demo)
+12. [Design choices](#12-design-choices)
+13. [Extra features](#13-extra-features)
+14. [Difficulties we met](#14-difficulties-we-met)
+15. [Final ER and data dictionary](#15-final-er-and-data-dictionary)
+16. [Limitations and possible improvements](#16-limitations-and-possible-improvements)
 
 ---
 
@@ -45,6 +47,7 @@ the header of that file (it is nobody's real password).
 | `admin` | Admin | |
 | `operator` | Operator | |
 | `consumer1`, `consumer2` | Consumer | own premises with installed meters |
+| `prosumer1`, `consumer3` | Consumer | added for the exam scenarios (section 10) |
 | `tech1` | Technician | already approved |
 | `tech2` | Technician | still **Pending**: logs in but sees only «Τα έγγραφά μου» until the Operator approves |
 | `dso1` | DSO | |
@@ -56,12 +59,15 @@ the header of that file (it is nobody's real password).
 checks the role again on the server, so typing the address of another role's page shows an error, not the page.
 
 **Pages every user has.**
+
 - **Profile** (`profile.php`): your details and **«Αλλαγή κωδικού»** (current password, new password, «Αλλαγή»).
 - **Logout** (`logout.php`).
 
 **Registration (no login needed).**
+
 - **Consumer** (`register_consumer.php`): username, email, first and last name, phone, password twice, «Εγγραφή».
   The account is active at once.
+
 - **Technician** (`register_technician.php`): the same plus date of birth, photo (file path) and the technician's
   categories. After «Εγγραφή» the account is **Pending**: the technician logs in and sees only «Τα έγγραφά μου», where they upload ID card, installer licence and training certificate. The other pages open once the Operator approves them (4.1).
 
@@ -115,9 +121,11 @@ and the amount. If you have no account yet the page asks you to add one first. P
 *Consumer: invoices and payments.*
 
 **2.5 Readings.** Choose «Υποστατικό» and a period, then «Εμφάνιση».
+
 - «Μετρήσεις 15 λεπτών»: up to 31 days at a time. **The current month is free**; older months need bought history.
 - «Αγορά ιστορικού»: choose «Από μήνα» and «Έως μήνα», then «Αγορά». The charge is per month; an invoice is issued
   and you pay it from «Τιμολόγια και πληρωμές».
+
 - «Ιστορικό (αθροίσματα)»: day, month or year totals for the months you have bought.
 - «Οι αγορές μου»: what you have bought and its invoice.
 You only ever see the meters installed on **your** premises and only for the period **you** held them, and only data that
@@ -165,6 +173,7 @@ document (4.1).
 *Technician: documents.*
 
 **3.2 Tasks.** Filter by status with «Φίλτρο». Open a task to see its details, «Σημειώσεις» and «Συνημμένα».
+
 - «Αποδοχή»: you accept a task the Operator assigned to you.
 - «Προσθήκη σημείωσης»: free text on the work done.
 - «Προσθήκη συνημμένου»: kind, file path and caption (for example a photo of the meter).
@@ -180,13 +189,16 @@ a zone. The Operator sees only technicians available at the time and area of a t
 *Technician: availability.*
 
 **3.4 Meter install / replace** («Εγκατάσταση μετρητή»). The page has three parts.
+
 - «Οι εγκαταστάσεις μου»: your installations with the meter status, «Επιβεβαίωση» (Pending / Confirmed), the Operator's
   comment and «Έγγραφα (από 3)», how many of the 3 equipment documents are present.
+
 - «Νέα εγκατάσταση / αντικατάσταση»: first accept an installation or replacement task in «Οι εργασίες μου»; it then appears in
   the «Εργασία» list (a replacement shows the old meter). Fill Serial, Network ID, Firmware, «Μέγιστα Amps», «Πλάτος (lat)»,
   «Μήκος (lon)», «Μοντέλο», «Επικοινωνία» and tick the phases (L1, L2, L3) the model has, then «Καταχώριση μετρητή». The
   transformer is found from the coordinates. The page says that the meter now waits for the Operator. «Προσθήκη φωτογραφίας»
   adds a photo path and caption to the task.
+
 - «Έγγραφα εξοπλισμού μετρητή»: for each meter waiting for confirmation add the three documents, «Πιστοποιητικό βαθμονόμησης»,
   «Δήλωση CE και πρωτοκόλλου» and «Πιστοποιητικό κρυπτογράφησης τηλεμετρίας» (code, issue date, optional expiry, file path),
   with «Προσθήκη εγγράφου».
@@ -196,11 +208,14 @@ The meter stays **«Pending confirmation»** and its readings are not accepted u
 *Technician: meter installation, with one installation waiting for the Operator.*
 
 **3.5 Remote commands and tamper check** («Εντολές»).
+
 - «Νέα εντολή»: choose a meter on which you have an accepted task, the command («Disconnect», «Reconnect» or «Firmware upgrade»),
   optional JSON parameters, then «Αίτηση εντολής». The command first waits as **Awaiting approval** until the Operator approves
   it (4.5); only then it is **Sent**.
+
 - «Οι εντολές μου»: status, number of attempts and last outcome. For a sent command «Καταγραφή προσπάθειας» records one attempt
   (ACK, NAK or Timeout; a device simulation, since there are no real meters); ACK completes it. «Προσπάθειες» lists the attempts.
+
 - «Έλεγχος anti-tamper»: for an accepted task of type *Anti-tamper check* write «Ευρήματα», optionally tick «Κρίσιμο εύρημα»
   (it creates an event for the Operator) and press «Καταγραφή ελέγχου».
 
@@ -250,13 +265,16 @@ and «Ακύρωση» cancels a task with a reason.
 *Operator: GDPR review.*
 
 **4.5 Meter confirmation, events and commands.**
+
 - «Επιβεβαίωση μετρητών» lists installations waiting for confirmation (serial, network ID, firmware, location, transformer,
   premise, technician, how many of the 3 documents and photos). «Έγγραφα» shows the documents of one meter. Write an optional
   comment and press «Επιβεβαίωση»: the meter becomes **Active** and its readings are accepted (all 3 documents must be present).
   «Απόρριψη» needs a comment.
+
 - «Συμβάντα / anti-tamper», «Ανοιχτά συμβάντα»: events not yet handled (tamper findings, grid events). For an event that has a
   meter choose a technician and a time window and press «Δημιουργία εργασίας»: an *Anti-tamper check* task is created and the
   event becomes *In progress*.
+
 - «Εντολές εξ αποστάσεως»: «Έγκριση» sends a command asked by a technician, «Απόρριψη» (comment required) refuses it. For a sent
   command «Καταγραφή προσπάθειας» records ACK, NAK or Timeout; «Προσπάθειες» lists them.
 
@@ -332,7 +350,8 @@ The stored value is the energy of the 15 minutes (for cumulative codes: counter 
 
 **6.3 Aggregates.** Under «Χτίσιμο aggregates ημέρας» choose a day and «Χτίσιμο», or «Χτίσιμο όλων των ημερών που λείπουν
 (έως χθες)». This builds the daily total of each meter (and month and year when they complete) and the monthly total of every
-**leaf** transformer. Then choose type and dates and «Εμφάνιση» for «Aggregates μετρητών» or «Aggregates μετασχηματιστών (φύλλα)».
+**leaf** transformer. Aggregates are built only from days whose VEE is finished, and once written they are final: they can no longer be changed or deleted.
+The page opens without an error even when nothing has been built yet. Then choose type and dates and «Εμφάνιση» for «Aggregates μετρητών» or «Aggregates μετασχηματιστών (φύλλα)».
 
 ![DSO: aggregates](img/manual/dso-30_aggregates.png)
 *DSO: aggregates.*
@@ -365,7 +384,7 @@ returns the leaf transformer whose geofence contains a point.
 *TSO: transformer tree.*
 
 **7.2 Current state.** «Ανανέωση τρέχουσας κατάστασης» computes the load of each leaf from its meters and adds it up the tree,
-so every level shows its total. It runs only when the button is pressed; meters with no reading in the reference interval are
+so every level shows its total (a stored current state exists for every node of the tree, leaves and parents). It runs only when the button is pressed. The reference interval is the newest validated 15-minute slot of the whole database; meters with no reading in it are
 left out.
 
 ![TSO: current state after the refresh button](img/manual/tso-20_state-refreshed.png)
@@ -383,10 +402,10 @@ A remote command of type `Load shed` is created for every meter in its subtree, 
 ![TSO: load shedding](img/manual/tso-40_shed.png)
 *TSO: load shedding.*
 
-**7.5 Map.** A Leaflet map: filled rectangles are leaf geofences, dashed ones higher levels, markers are transformers and meters.
+**7.5 Map.** A Leaflet map of the whole island on satellite and street tiles (Esri; a layer switch is at the top right). The premises, meters and transformers of the data set stand on **real buildings** taken from OpenStreetMap, only in the areas controlled by the Republic. Thin rectangles are geofences (dashed = districts and substations), large purple circles are district transformers, teal ones substations, blue ones leaf transformers, small circles are meters (green Active, orange Pending confirmation, grey Retired). Two overlays are drawn from accurate OpenStreetMap boundaries: the **hatched grey area** labelled «Περιοχές υπό τουρκική κατοχή», which has no network, and a light blue band labelled «Νεκρή ζώνη (ΟΗΕ)» (the United Nations buffer zone). No transformer, premise or meter lies inside either. Zoom in to see single buildings.
 
 ![TSO: network map](img/manual/tso-50_map.png)
-*TSO: network map.*
+*TSO: network map of the island, with the occupied-area hatching and the buffer zone.*
 
 ---
 
@@ -419,7 +438,59 @@ The same two pages as the Supplier, for the premises in the aggregator's portfol
 
 ---
 
-## 10. A full walk-through for the demo
+## 10. Ready-to-demo scenarios and logins
+
+The database is built with the large synthetic set (more than 10,000 rows, about 88,000 in all) **and** with ready scenarios, so every workflow can be tried at once. All users share the demo password of the base data header.
+
+| Username | Role | What to show with it |
+|---|---|---|
+| `consumer1` | Consumer | Premises, meters, readings, requests, invoices; submit a GDPR request live |
+| `prosumer1` | Consumer, prosumer | Net Metering premise; readings with 1.8.0 import and 2.8.0 PV export; invoices; a second premise waiting for a meter |
+| `consumer2` | Consumer | Premise with an exporting meter, and the premise with the old meter `SN-DEMO-OLD1` and its fault request |
+| `consumer3` | Consumer | The GDPR request waiting for the Admin (status Pre-approved) |
+| `tech1` | Technician (Approved) | Assigned installation at «Οδός Νέας Εγκατάστασης 8»: accept, register meter, complete |
+| `tech2` | Technician (Pending) | Sees only «Τα έγγραφά μου» |
+| `operator` | Operator | Approve `tech2`; confirm pending meter `SN-0005`; Replacement task from the fault request; GDPR review |
+| `dso1` | DSO | Paste the packets, run VEE for 20/11/2026, events, aggregates |
+| `tso1` | TSO | 4-level tree, current state, load shedding, map |
+| `supplier1`, `aggregator1` | Supplier, Aggregator | Day-Ahead / Intraday; portfolio 1 includes the premise of `prosumer1` |
+| `admin` | Admin | Final decision on the request of `consumer3` (Approve, then Apply), retention preview, audit log |
+
+The large set adds 1,000 consumers (`lc_00001` to `lc_01000`) and 25 technicians (`lt_001` to `lt_025`).
+
+**The ready scenarios.**
+
+1. **Technician waiting for approval:** `tech2` (Pending) with three Pending documents; the Operator accepts the documents, then approves.
+2. **Installed meter waiting for confirmation:** `SN-0005` (network id `EAC-LIM-2002`); the Operator presses «Επιβεβαίωση».
+3. **Active meter with more than a year of history, ready for replacement:** `SN-DEMO-OLD1`, with day aggregates for every day from 1/10/2025 and month aggregates for 13 months; the owner has an open fault request.
+4. **Raw bundle with a gap and a spike for VEE:** meter 1 (`EAC-NIC-1001`), 20/11/2026: reading 02:30 missing, 04:00 jump (25.4), 05:00 voltage 198.5 V. It can be consumed once.
+5. **Failed packets already recorded:** unknown meter `EAC-XXX-9999` and unconfirmed meter `EAC-LIM-2002` (visible in «Πρόσφατα πακέτα» and «Συμβάντα δικτύου»). Paste-ready packets for a new unknown meter, an unconfirmed meter and a valid packet for `EAC-DEMO-PRO1` are in the demo documents.
+6. **GDPR request at final approval:** `consumer3`. After the Admin approves and applies it, the account becomes anonymous, raw readings older than one month are purged, and day aggregates, invoices and payments stay.
+7. **Transformer hierarchy of four levels** with linked meters (root, two cities, four substations, 40 leaves), and a current state with data from six meters.
+
+![Prosumer: readings with import and export](img/manual/prosumer1-50_readings.png)
+*Prosumer `prosumer1`: readings page.*
+
+![Consumer consumer3: the request waiting for the Admin](img/manual/consumer3-80_gdpr.png)
+*Consumer `consumer3`: the GDPR request, status Pre-approved.*
+
+![Admin: the pre-approved request](img/manual/admin-gdp_10_decide.png)
+*Admin: the request of `consumer3` waiting for the final decision.*
+
+![Operator: pending meter SN-0005](img/manual/operator-tec_30_meters.png)
+*Operator: meter confirmation, with the pending meter `SN-0005`.*
+
+![DSO: network events with the failed packets](img/manual/dso-40_events.png)
+*DSO: events, with the recorded failed packets.*
+
+![Pending technician: only the documents page](img/manual/tech2-10_documents.png)
+*Pending technician `tech2`: only «Τα έγγραφά μου» is open.*
+
+**Each scenario can be used once** (VEE, approvals, GDPR apply, installations). After a rehearsal the database is rebuilt from the release build.
+
+---
+
+## 11. A full walk-through for the demo
 
 The order below touches every ★ function once and keeps the data consistent between steps.
 
@@ -427,57 +498,64 @@ The order below touches every ★ function once and keeps the data consistent be
 2. `consumer1`: submit a fault request.
 3. `operator`: approve `tech2` («Έγκριση τεχνικών»); create a field task from the consumer's request and assign it to `tech1`.
 4. `tech1`: accept the task, add a note, complete it. Then «Εγκατάσταση μετρητή»: register the meter and its 3 documents.
-4b. `operator`: «Επιβεβαίωση μετρητών» → «Επιβεβαίωση»; the meter is Active.
-5. `dso1`: ingest a JSON packet, run VEE for that period, correct one suspect reading, build aggregates, detect events.
-6. `tso1`: show the tree, add a transformer, refresh the current state, show quarter aggregates at a higher level,
+5. `operator`: «Επιβεβαίωση μετρητών» → «Επιβεβαίωση»; the meter is Active.
+6. `dso1`: ingest a JSON packet, run VEE for that period, correct one suspect reading, build aggregates, detect events.
+7. `tso1`: show the tree, add a transformer, refresh the current state, show quarter aggregates at a higher level,
    load shedding on a small subtree, the map.
-7. `supplier1` / `aggregator1`: Day-Ahead totals and Intraday values; create a portfolio and add a premise.
-8. `consumer2`: GDPR request → `operator` pre-approves → `admin` approves and applies → `admin` retention preview.
-9. `admin`: «Αρχείο καταγραφής», showing the rows that steps 1–8 wrote.
+8. `supplier1` / `aggregator1`: Day-Ahead totals and Intraday values; create a portfolio and add a premise.
+9. `consumer2`: GDPR request → `operator` pre-approves → `admin` approves and applies → `admin` retention preview.
+10. `admin`: «Αρχείο καταγραφής», showing the rows that steps 1–9 wrote.
 
 ---
 
-## 11. Design choices
+## 12. Design choices
 
 - **Everything goes through stored procedures.** Pages never write SQL; they call `sp_<area>_<verb>` procedures with
   parameters (`?`). Each procedure takes the calling user first and checks the role, so the rules live in the database
   and hold even if someone calls the procedure from SSMS.
+
 - **One transaction per action.** Every procedure uses `SET XACT_ABORT ON` and TRY/CATCH: either the whole action is saved
   or nothing. Refusals are `THROW`s with a Greek message, which the page shows in red.
+
 - **Audit log.** Every change of state writes one `AUDIT_LOG` row (who, when, what), shown to the Admin.
 - **One username, one role** (professor's feedback): `USER_ACCOUNT.Role` instead of one table per role.
 - **Raw → VEE → immutable validated readings.** Meters write `RAW_READING`; only VEE writes `VALIDATED_READING`, which is
   never updated afterwards. A correction is a new edit with a reason, so the history is kept.
+
 - **Strict transformer tree.** Each transformer has one parent; only leaves have meters; geofences follow the tree. Monthly
   totals are stored only for leaves; higher levels are computed on demand with a recursive query.
+
 - **Times in UTC**, readings on :00/:15/:30/:45.
 - **Passwords** are stored only as `password_hash()` hashes.
-- **Privacy:** a consumer sees only their own meters for the time they held the premise; suppliers and aggregators see only totals.
+- **Real geography.** The large data set is placed on real OpenStreetMap buildings in the free areas of Cyprus (a committed snapshot, so the build needs no internet), and the generators check that every point is on land and outside the occupied area and the buffer zone (details in the data-sets document).
+- **Privacy:** a consumer sees only their own meters for the time they held the premise, so a new tenant sees nothing of the previous holder; suppliers and aggregators see only totals.
 
-## 12. Extra features
+## 13. Extra features
 
-- **Map of the network** (TSO, Leaflet, bonus): geofences, transformers and meters on a real map, working without internet
-  because Leaflet is copied into `sources/lib/leaflet/`.
+- **Map of the network** (TSO, Leaflet, bonus): geofences, transformers and meters on a real map of Cyprus with real building positions, the occupied area and the UN buffer zone drawn from OpenStreetMap boundaries. Leaflet and the zone data are copied into `sources/lib/`; only the map tiles come from the internet.
 - **Technical-losses report** and automatic event detection (voltage, phase imbalance, suspected theft).
 - **Buying history** creates a real invoice that the consumer pays like any other.
 - **Retention preview** before deleting anything.
 - **Automatic menu:** each page declares its menu entry in its first line, so a new page appears in the right role's menu
   with no other change.
 
-## 13. Difficulties we met
+## 14. Difficulties we met
 
 - **Per-user schemas on the department server.** Each member's objects live in their own schema, so calls written as `dbo.x`
   failed. We removed `dbo.` everywhere and replaced scalar functions with inline table-valued functions.
+
 - **The server name.** `mssql.cs.ucy.ac.cy` without the instance is a different server; the right one is
   `mssql.cs.ucy.ac.cy\SQL2025`.
+
 - **The web server's firewall** answers 403 when a page prints SQL error text, so pages show only the procedure's Greek message.
 - **Database size cap (about 27 MB).** The large data set at first did not fit; the real cause was Query Store, which we
   turned off in the build.
+
 - **No `BULK INSERT`** on the department server, so the large data are also produced as `INSERT` scripts.
 - **Working in parallel** as three people with AI assistants: we split the work into tasks and lanes, claimed tasks in
   `docs/claims.md`, and required every pull request to be merged by a member who did not write it.
 
-## 14. Final ER and data dictionary
+## 15. Final ER and data dictionary
 
 - **Final ER diagram** (ERDPlus, task DOC-6), checked against the final `create.sql`, and the **relational diagram**
   drawn from `create.sql` (task DOC-2). The ER in three readable parts, notation and explanation are in
@@ -490,24 +568,31 @@ The order below touches every ★ function once and keeps the data consistent be
 - **Data dictionary:** every table and column explained in [20-data-dictionary.md](20-data-dictionary.md).
 - Schema overview: [04-database-schema.md](04-database-schema.md).
 
-## 15. Limitations and possible improvements
+## 16. Limitations and possible improvements
 
 - **Email/SMS are not really sent.** The database finds what must be sent and stores the channels; a sender service outside
   the database would read it.
+
 - **Files are paths, not uploads.** Documents, photos and attachments store a file path; a real system would upload and store
   the file.
+
 - **No real meters.** Packets are pasted on the DSO page (or loaded from the data set); a real system would receive them
   from the meters' network automatically.
+
 - **VEE, aggregates, current state and event detection run on a button**, not on a schedule. A SQL Agent job (not available
   to students) would run them every 15 minutes or nightly.
+
 - **Rectangular geofences.** Real areas are polygons; SQL Server's `geography` type would allow them.
 - **One currency, simple tariffs.** Prices per time of day or tiered tariffs are not modelled.
 - **Market totals per leaf area only.** Suppliers and aggregators get Day-Ahead and Intraday totals per leaf transformer
   (and its geofence), not per higher level of the tree; summing up the tree would be one more query.
+
 - **Some type lists are fixed.** OBIS codes, meter models, communication types, supply schemes and VEE rules are rows in
   lookup tables (a new one needs no schema change), but document, task and command types are `CHECK` lists, so a new type
   there means changing the constraint.
+
 - **A suspect reading that is never edited holds its day.** That day gets no day total, and the retention purge keeps its
   readings (even past the retention period) so the total can still be built. The DSO edits the value, or forces the month.
+
 - **Database login.** The web app uses the member's own SQL login; a production system would use a separate login with
   `EXECUTE` permission only on the procedures (see [16-security.md](16-security.md)).

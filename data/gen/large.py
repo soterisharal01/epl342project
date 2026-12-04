@@ -12,10 +12,14 @@ import json
 import os
 import random
 import re
+import sys
 from datetime import datetime, timedelta, date
 
 R = random.Random(342100)
+G = random.Random(342101)     # geography only, so the other random data do not depend on the map
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import geo as GEOM      # noqa: E402  coarse occupied-area / land polygons
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUTDIR = os.path.join(ROOT, 'data', 'large')
 IMPORT = os.path.join(ROOT, 'sql', 'import.sql')
@@ -119,34 +123,155 @@ LAST = ['Γεωργίου', 'Ιωάννου', 'Παπαδόπουλος', 'Χα�
 STREETS = ['Λεωφ. Μακαρίου', 'Οδός Ερμού', 'Οδός Αρχιεπισκόπου', 'Οδός Ηρώων', 'Λεωφ. Στροβόλου', 'Οδός Κύκνων',
            'Οδός Ελευθερίας', 'Οδός Ομήρου', 'Οδός Ιπποκράτους', 'Οδός Αθηνών', 'Οδός Ρήγα Φεραίου', 'Οδός Σταδίου']
 
-# ---------------------------------------------------------------- grid: new subtrees under base 2 and 3
-# base: geofence 2 = (35.05,33.20)-(35.25,33.50), 3 = (34.62,32.95)-(34.76,33.15); base leaves 4,5 / 6 stay untouched.
-GEO, TRF, LEAVES = [], [], []     # LEAVES: (transformer id, bbox)
-mids = [  # name, parent, bbox, rows, cols
-    ('A', 2, (35.06, 33.22, 35.12, 33.48), 2, 5, 'NIC'),
-    ('B', 2, (35.19, 33.22, 35.24, 33.48), 2, 5, 'NIC'),
-    ('C', 3, (34.63, 32.96, 34.66, 33.14), 2, 5, 'LIM'),
-    ('D', 3, (34.71, 32.96, 34.75, 33.14), 2, 5, 'LIM'),
-]
+# ---------------------------------------------------------------- real geography (MAP-1)
+# Hierarchy: root 1 > districts (2 Nicosia, 3 Limassol from base; 100044-100046 Larnaca, Paphos, Famagusta free area appended)
+# > [substation MV: 100000-100003 under 2 and 3] > leaf LV transformer on a real neighbourhood/village (100004-100043).
+# Places: data/gen/places.py. Positions of premises, meters and transformers are REAL OpenStreetMap building centroids from
+# the offline snapshot data/gen/osm_buildings.json (fetch_osm.py, (c) OpenStreetMap contributors, ODbL); a leaf geofence is the
+# bounding box of its buildings. Coast: data/gen/osm_coast.json. geo.py + osmgeo.py assert it all (free area, not in the sea).
+import places as PL      # noqa: E402
+import osmgeo as OG      # noqa: E402
+MIDS, DISTRICTS, SEAT, H = PL.MIDS, PL.DISTRICTS, PL.SEAT, PL.H
+GEO, TRF, LEAVES = [], [], []     # LEAVES: (transformer id, bbox, parish key)
+N_PREM_TOTAL = N_CONSUMERS + N_EXTRA_PREMISES
+COASTAL = {'LARNACA-CEN', 'KATO-PAFOS', 'AYIA-NAPA', 'PROTARAS', 'GERMASOGEIA', 'AG-TYCHONAS', 'KITI', 'OROKLINI', 'DROMOLAXIA',
+           'TIMI', 'ZAKAKI', 'AG-ATHANASIOS', 'DERYNEIA', 'GEROSKIPOU'}     # buildings >= 300 m from the coast (no port, no beach)
+USED = set()                       # building centroids already taken (every premise/transformer is a distinct building)
+
+
+def bbox_of(boxes, pad):
+    return (round(min(b[0] for b in boxes) - pad, 6), round(min(b[1] for b in boxes) - pad, 6),
+            round(max(b[2] for b in boxes) + pad, 6), round(max(b[3] for b in boxes) + pad, 6))
+
+
+def min_coast(key):
+    return 300 if key in COASTAL else 120
+
+
+def spare_near(keys, lat, lon):
+    """Nearest unused building (inland enough) among the given leaf keys."""
+    best = None
+    for k in keys:
+        for b in OG.candidates(k, min_coast(k)):
+            if (b[0], b[1]) in USED:
+                continue
+            d = OG.dist_m(lat, lon, b[0], b[1])
+            if best is None or d < best[0]:
+                best = (d, b)
+    assert best, f'no spare building near {lat},{lon}'
+    USED.add((best[1][0], best[1][1]))
+    return best[1]
+
+
+leaf_defs = []                     # (parent kind/key, city, greek, latin, lat, lon, parish)
+for name, parent, city, lv in MIDS:
+    for gr, la, lat, lon in lv:
+        leaf_defs.append((('mid', name), city, gr, la, lat, lon, 1 if city == 'NIC' else 3))
+for dname, code, town, lv in DISTRICTS:
+    for gr, la, lat, lon in lv:
+        leaf_defs.append((('dist', code), code, gr, la, lat, lon, 3))      # only 3 parishes exist in the base data
+NL = len(leaf_defs)
+assert NL == 40
+LEAF_POOL = {}                     # latin name -> {'res': [...], 'comm': [...]} buildings for its premises
+LEAF_TR = {}                       # latin name -> transformer building
+LEAF_BOX = {}
+def box_on_land(b):
+    """All corners and >= 90% of a 10x10 grid inside the box are on land per the fine OSM coastline."""
+    n = ok = 0
+    for i in range(11):
+        for j in range(11):
+            la, lo = b[0] + (b[2] - b[0]) * i / 10, b[1] + (b[3] - b[1]) * j / 10
+            n += 1
+            ok += OG.is_land(la, lo)
+            if i in (0, 10) and j in (0, 10) and not OG.is_land(la, lo):
+                return False
+    return ok / n >= 0.9
+
+
+for L, (par, city, gr, la, lat, lon, parish) in enumerate(leaf_defs):
+    need = len([i for i in range(N_PREM_TOTAL) if i % NL == L])
+    sq = (lat - H, lon - H, lat + H, lon + H)
+    for extra in (0, 150, 300, 500, 800, 1200):      # move the buildings away from the coast until the box is on land
+        cand = OG.candidates(la, min_coast(la) + extra)
+        if len(cand) < need + 5:
+            break
+        cand.sort()
+        comm = [b for b in cand if b[2] in OG.COMMERCIAL]
+        res = [b for b in cand if b[2] not in OG.COMMERCIAL]
+        G.shuffle(comm)
+        G.shuffle(res)
+        kc = min(len(comm), -(-need // 5))
+        sel_comm = comm[:kc]
+        sel_res = res[:need - kc]
+        if len(sel_res) < need - kc:
+            sel_comm += comm[kc:kc + (need - kc - len(sel_res))]
+        assert len(sel_comm) + len(sel_res) == need
+        allb = sel_res + sel_comm
+        cla, clo = sum(b[0] for b in allb) / need, sum(b[1] for b in allb) / need
+        tb = None
+        for b in sorted(cand, key=lambda b: OG.dist_m(cla, clo, b[0], b[1])):
+            if (b[0], b[1]) not in {(x[0], x[1]) for x in allb}:
+                tb = b
+                break
+        pts = allb + [tb]
+        box = (round(max(min(b[0] for b in pts) - 0.0004, sq[0]), 6), round(max(min(b[1] for b in pts) - 0.0004, sq[1]), 6),
+               round(min(max(b[0] for b in pts) + 0.0004, sq[2]), 6), round(min(max(b[1] for b in pts) + 0.0004, sq[3]), 6))
+        if box_on_land(box):
+            break
+    else:
+        box = None
+    if box is None or not box_on_land(box):
+        # compact fallback: the need+1 buildings closest to a seed building; try seeds until the box is on land
+        cand = OG.candidates(la, min_coast(la))
+        cand.sort()
+        seeds = cand[::max(1, len(cand) // 80)]
+        for seed in seeds:
+            near = sorted(cand, key=lambda b: OG.dist_m(seed[0], seed[1], b[0], b[1]))[:need + 1]
+            allb, tb = near[1:], near[0]
+            pts = near
+            box = (round(max(min(b[0] for b in pts) - 0.0004, sq[0]), 6), round(max(min(b[1] for b in pts) - 0.0004, sq[1]), 6),
+                   round(min(max(b[0] for b in pts) + 0.0004, sq[2]), 6), round(min(max(b[1] for b in pts) + 0.0004, sq[3]), 6))
+            if box_on_land(box):
+                break
+        comm = [b for b in allb if b[2] in OG.COMMERCIAL]
+        res = [b for b in allb if b[2] not in OG.COMMERCIAL]
+        sel_comm, sel_res = comm, res
+    assert len(cand) >= need + 5 and box_on_land(box), f'{la}: only {len(cand)} usable buildings for {need} premises, or box not on land'
+    LEAF_POOL[la] = {'res': sel_res, 'comm': sel_comm}
+    for b in allb + [tb]:
+        USED.add((b[0], b[1]))
+    LEAF_TR[la] = tb
+    LEAF_BOX[la] = box
+
 gid = BASE
 mid_ids = {}
-for name, parent, bb, nr, nc, city in mids:
+for name, parent, city, lv in MIDS:      # substations first: ids 100000-100003
     mid_ids[name] = gid
+    bb = bbox_of([LEAF_BOX[x[1]] for x in lv], 0.001)
+    tb = spare_near([x[1] for x in lv], (bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2)
     GEO.append((gid, f'Υποσταθμός {city}-{name} MV', *bb))
-    TRF.append((gid, f'T-{city}-{name}', round((bb[0] + bb[2]) / 2, 6), round((bb[1] + bb[3]) / 2, 6), gid, parent))
+    TRF.append((gid, f'T-{city}-{name}', tb[0], tb[1], gid, parent))
     gid += 1
-for name, parent, bb, nr, nc, city in mids:
-    h = (bb[2] - bb[0]) / nr
-    wd = (bb[3] - bb[1]) / nc
-    for r in range(nr):
-        for c in range(nc):
-            b = (round(bb[0] + h * r + h * 0.1, 6), round(bb[1] + wd * c + wd * 0.1, 6),
-                 round(bb[0] + h * (r + 1) - h * 0.1, 6), round(bb[1] + wd * (c + 1) - wd * 0.1, 6))
-            GEO.append((gid, f'{city}-{name}{r * nc + c + 1:02d} LV', *b))
-            TRF.append((gid, f'T-{city}-{name}{r * nc + c + 1:02d}', round((b[0] + b[2]) / 2, 6), round((b[1] + b[3]) / 2, 6), gid, mid_ids[name]))
-            LEAVES.append((gid, b, 1 if city == 'NIC' else 3))
-            gid += 1
-NL = len(LEAVES)
+leaf_gid = gid
+dist_gid = gid + NL
+dist_ids = {d[1]: dist_gid + k for k, d in enumerate(DISTRICTS)}      # 100044.. appended
+for par, city, gr, la, lat, lon, parish in leaf_defs:
+    b = LEAF_BOX[la]
+    tb = LEAF_TR[la]
+    assert b[0] <= tb[0] <= b[2] and b[1] <= tb[1] <= b[3], f'{la}: transformer outside its box'
+    pid = mid_ids[par[1]] if par[0] == 'mid' else dist_ids[par[1]]
+    GEO.append((gid, f'{gr} LV', *b))
+    TRF.append((gid, f'T-{city}-{la}', tb[0], tb[1], gid, pid))
+    LEAVES.append((gid, b, parish, la))
+    gid += 1
+assert gid == dist_gid
+for dname, code, town, lv in DISTRICTS:   # districts: tight box around their leaves, transformer on a spare building at the seat
+    bb = bbox_of([LEAF_BOX[x[1]] for x in lv], 0.002)
+    tb = spare_near([x[1] for x in lv], *SEAT[code])
+    GEO.append((gid, dname, *bb))
+    TRF.append((gid, f'T-{code} {town}', tb[0], tb[1], gid, 1))
+    assert dist_ids[code] == gid
+    gid += 1
 
 # ---------------------------------------------------------------- users
 users = []
@@ -179,14 +304,16 @@ reading_idx = [i for i in range(N_READING_METERS)]          # meters 0..199 (5 p
 prosumer = {i for i in reading_idx if i % 7 == 0}           # 6 prosumers
 for i in range(NP):
     leaf = LEAVES[i % NL]
-    b = leaf[1]
-    lat = round(R.uniform(b[0] + 0.0005, b[2] - 0.0005), 6)
-    lon = round(R.uniform(b[1] + 0.0005, b[3] - 0.0005), 6)
+    R.random(); R.random()     # keeps the main random stream (invoices, readings...) identical to the old placement
     if i in prosumer:
         scheme = 2 if i % 10 == 0 else 3
     else:
         scheme = 2 if R.random() < 0.04 else 1
     usage = R.choices(['Residential', 'Commercial', 'Industrial', 'Agricultural'], [80, 14, 3, 3])[0]
+    pool = LEAF_POOL[leaf[3]]
+    first, second = (pool['comm'], pool['res']) if usage in ('Commercial', 'Industrial') else (pool['res'], pool['comm'])
+    bld = (first or second).pop()                  # a distinct real building: commercial/retail for Commercial and Industrial
+    lat, lon = bld[0], bld[1]
     prem.append((BASE + i, f'{R.choice(STREETS)} {R.randint(1, 200)}', f'{R.randint(1000, 3999):04d}',
                  lat, lon, usage, leaf[2], scheme))
     pleaf.append(leaf)
@@ -389,9 +516,9 @@ fk('TELEMETRY_PACKET', 'MeterID', 'METER', 'MeterID'); fk('RAW_READING', 'Packet
 fk('VALIDATED_READING', 'RunID', 'VEE_RUN', 'RunID'); fk('METER_AGGREGATE', 'MeterID', 'METER', 'MeterID')
 fk('SERVICE_REQUEST', 'UserID', 'USER_ACCOUNT', 'UserID'); fk('SERVICE_REQUEST', 'PremiseID', 'PREMISE', 'PremiseID'); fk('SERVICE_REQUEST', 'MeterID', 'METER', 'MeterID')
 fk('DOCUMENT', 'TechnicianID', 'USER_ACCOUNT', 'UserID'); fk('TRANSFORMER_AGGREGATE', 'TransformerID', 'TRANSFORMER', 'TransformerID')
-# geography: child geofence inside parent, transformer inside own geofence, new transformers only under base 2 and 3
+# geography: child geofence inside parent, transformer inside own geofence, new transformers only under base 1, 2 and 3
 geo = {g[0]: g[2:] for g in GEO}
-base_geo = {2: (35.05, 33.20, 35.25, 33.50), 3: (34.62, 32.95, 34.76, 33.15)}
+base_geo = {1: (34.50, 32.20, 35.75, 34.60), 2: (35.00, 33.28, 35.17, 33.45), 3: (34.62, 32.95, 34.76, 33.15)}   # = base.py
 tr = {t[0]: t for t in TRF}
 for t in TRF:
     g = geo[t[4]]
@@ -399,13 +526,13 @@ for t in TRF:
     assert g[0] <= t[2] <= g[2] and g[1] <= t[3] <= g[3], 'transformer point outside own geofence'
     pb = geo[tr[t[5]][4]] if t[5] in tr else base_geo[t[5]]
     assert pb[0] <= g[0] and pb[1] <= g[1] and g[2] <= pb[2] and g[3] <= pb[3], f'geofence {t[0]} not inside parent'
-assert {t[5] for t in TRF} - set(tr) <= {2, 3}
+assert {t[5] for t in TRF} - set(tr) <= {1, 2, 3}
 parents = {t[5] for t in TRF}
 leaf_ids = {l[0] for l in LEAVES}
 assert not (leaf_ids & parents), 'a leaf has children'
 assert all(m[10] in leaf_ids for m in meters), 'meter on non-leaf'
 # leaf geofences are pairwise disjoint (and disjoint from base leaf geofences 4,5,6)
-boxes = [geo[l[0]] for l in LEAVES] + [(35.13, 33.37, 35.16, 33.41), (35.16, 33.36, 35.18, 33.38), (34.67, 33.03, 34.69, 33.06)]
+boxes = [geo[l[0]] for l in LEAVES] + [v[2] for v in PL.BASE_LEAVES.values()]
 for a in range(len(boxes)):
     for b in range(a + 1, len(boxes)):
         A, B = boxes[a], boxes[b]
@@ -439,6 +566,53 @@ for r, v in zip(raw, val):
 tech_ok = [u for u in users if u[3] == 'Technician']
 assert all(u[13] == 'Approved' and u[15] == 2 and u[14] and u[11] and u[12] for u in tech_ok)
 
+# MAP-1: nothing in the occupied area or in the sea (geo.py). Leaf/substation/district boxes, every transformer, premise, meter.
+for k, (key, nm, b) in PL.BASE_LEAVES.items():
+    GEOM.check_box(f'base leaf {k}', b, land=False)
+GEOM.check_box_centre('base district 2', base_geo[2])
+
+
+def fine_box(what, b):
+    """Leaf box: all corners and >= 90% of a 10x10 grid on land per the fine OSM coastline."""
+    n = ok = 0
+    for i in range(11):
+        for j in range(11):
+            la, lo = b[0] + (b[2] - b[0]) * i / 10, b[1] + (b[3] - b[1]) * j / 10
+            n += 1
+            ok += OG.is_land(la, lo)
+            if i in (0, 10) and j in (0, 10):
+                assert OG.is_land(la, lo), f'{what}: corner ({la}, {lo}) is in the sea'
+    assert ok / n >= 0.9, f'{what}: box is mostly sea ({ok}/{n} land)'
+
+
+def fine_point(what, lat, lon, building=True):
+    assert not GEOM.occupied(lat, lon), f'{what} ({lat}, {lon}) is in the occupied area'
+    assert OG.is_land(lat, lon), f'{what} ({lat}, {lon}) is in the sea'
+    assert OG.coast_dist_m(lat, lon) >= 100, f'{what} ({lat}, {lon}) is less than 100 m from the coast (beach/port)'
+    if building:
+        assert OG.nearest_building_m(lat, lon) <= 30, f'{what} ({lat}, {lon}) is not on an OSM building centroid'
+
+
+for g in GEO:
+    if g[0] in leaf_ids:
+        GEOM.check_box(f'geofence {g[0]} {g[1]}', g[2:], land=False)
+        fine_box(f'geofence {g[0]} {g[1]}', g[2:])
+    else:
+        GEOM.check_box_centre(f'geofence {g[0]} {g[1]}', g[2:])   # district/substation boxes are bounding rectangles: centre only
+for k, (key, nm, b) in PL.BASE_LEAVES.items():
+    fine_box(f'base leaf {k}', b)
+# the TSO tests add a leaf in 34.70-34.72 N, 33.05-33.07 E under Limassol and locate points in it: keep large leaves out of it
+for g in GEO:
+    if g[0] in leaf_ids:
+        assert g[4] <= 34.70 or g[2] >= 34.72 or g[5] <= 33.05 or g[3] >= 33.07, f'{g[1]} overlaps the area used by test_tso.sql'
+for t in TRF:
+    fine_point(f'transformer {t[0]} {t[1]}', t[2], t[3])
+for p_ in prem:
+    fine_point(f'premise {p_[0]}', float(p_[3]), float(p_[4]))
+for m_ in meters:
+    fine_point(f'meter {m_[0]}', m_[5], m_[6])
+assert len({(p_[3], p_[4]) for p_ in prem}) == len(prem), 'two premises on the same building'
+assert all(len(p_) == 8 for p_ in prem)
 print('self-checks OK')
 
 # stored-size estimate: department DB cap is 27 MB and system objects use 16.5 MB, so the large set must stay <= 7 MB

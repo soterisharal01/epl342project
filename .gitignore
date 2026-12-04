@@ -9,3 +9,5 @@ sources/config.php
 sql/build/
 12.zip
 build/
+__pycache__/
+*.pyc

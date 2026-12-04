@@ -10,9 +10,14 @@
 import json
 import os
 import random
+import sys
 from datetime import datetime, timedelta
 
 random.seed(342)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import geo as GEOM  # noqa: E402  coarse occupied-area polygon (MAP-1)
+import osmgeo as OG  # noqa: E402  OpenStreetMap building snapshot + fine coastline (MAP-1)
+import places as PL  # noqa: E402
 OUT = os.path.join(os.path.dirname(__file__), '..', 'small', '00_base.sql')
 
 # Κωδικός δοκιμής για ΟΛΟΥΣ τους χρήστες demo: Mdms2026!  (password_hash του PHP, bcrypt)
@@ -127,33 +132,77 @@ insert('RULE_FOR', ['RuleID', 'ObisCode'], rule_for)
 
 # ---------------- Δέντρο μετασχηματιστών (geofence 1:1) ----------------
 # 1 Κύπρος (ρίζα) -> 2 Λευκωσία, 3 Λεμεσός -> φύλλα 4, 5 (κάτω από 2) και 6 (κάτω από 3)
+# ---------------- MAP-1: premises, meters and transformers of the base data sit on REAL OSM building centroids ----------------
+_used = set()
+
+
+def snap(keys, lat, lon):
+    """Nearest unused building (>= 120 m from the coast) in the snapshot of the given leaf keys; coordinates rounded to 4 decimals."""
+    best = None
+    for k in keys:
+        for b in OG.candidates(k, 120):
+            if (b[0], b[1]) in _used:
+                continue
+            d = OG.dist_m(lat, lon, b[0], b[1])
+            if best is None or d < best[0]:
+                best = (d, b)
+    assert best, f'no building near {lat}, {lon}'
+    _used.add((best[1][0], best[1][1]))
+    return round(best[1][0], 4), round(best[1][1], 4)
+
+
+P1 = snap(['BASE4'], 35.145, 33.390); P4 = snap(['BASE4'], 35.142, 33.395); T4 = snap(['BASE4'], 35.1435, 33.392)
+P2 = snap(['BASE5'], 35.163, 33.367); T5 = snap(['BASE5'], 35.165, 33.367); T2 = snap(['EGKOMI', 'STROVOLOS'], 35.157, 33.345)      # T-NIC: a real building in south Nicosia, clearly south of the Green Line
+P3 = snap(['BASE6'], 34.696, 33.022); P5 = snap(['BASE6'], 34.699, 33.028); T6 = snap(['BASE6'], 34.697, 33.025)
+T3 = snap(['BASE6'], 34.700, 33.030)
+T1 = snap([k for k in OG.BUILDINGS if not k.startswith('BASE')], 35.10, 33.30)    # root: a building in west Nicosia
 geo = [
     (1, 'Κύπρος', 34.50, 32.20, 35.75, 34.60),
-    (2, 'Επαρχία Λευκωσίας', 35.05, 33.20, 35.25, 33.50),
+    (2, 'Επαρχία Λευκωσίας', 35.00, 33.28, 35.17, 33.45),
     (3, 'Επαρχία Λεμεσού', 34.62, 32.95, 34.76, 33.15),
-    (4, 'Αγλαντζιά LV', 35.13, 33.37, 35.16, 33.41),
-    (5, 'Άγιος Αντώνιος LV', 35.16, 33.36, 35.18, 33.38),
-    (6, 'Λεμεσός Κέντρο LV', 34.67, 33.03, 34.69, 33.06),
+    (4, 'Αγλαντζιά LV', *PL.BASE_LEAVES[4][2]),
+    (5, 'Άγιος Αντώνιος LV', *PL.BASE_LEAVES[5][2]),
+    (6, 'Λεμεσός Κέντρο LV', *PL.BASE_LEAVES[6][2]),
 ]
+# MAP-1: no grid asset in the occupied area or in the sea (the root box is the island envelope and is exempt)
+for g in geo[1:]:
+    if g[0] <= 3:
+        GEOM.check_box_centre(f'geofence {g[0]}', g[2:])      # district bounding rectangles: centre only
+    else:
+        GEOM.check_box(f'geofence {g[0]}', g[2:], land=False)
 insert('GEOFENCE', ['GeofenceID', 'Name', 'MinLat', 'MinLon', 'MaxLat', 'MaxLon'], geo, True)
 trans = [
-    (1, 'T-ROOT Κύπρος', 35.10, 33.30, 1, None),
-    (2, 'T-NIC Λευκωσία', 35.17, 33.36, 2, 1),
-    (3, 'T-LIM Λεμεσός', 34.68, 33.04, 3, 1),
-    (4, 'T-NIC-AGL', 35.145, 33.39, 4, 2),
-    (5, 'T-NIC-AGA', 35.17, 33.37, 5, 2),
-    (6, 'T-LIM-CEN', 34.68, 33.045, 6, 3),
+    (1, 'T-ROOT Κύπρος', *T1, 1, None),
+    (2, 'T-NIC Λευκωσία', *T2, 2, 1),
+    (3, 'T-LIM Λεμεσός', *T3, 3, 1),
+    (4, 'T-NIC-AGL', *T4, 4, 2),
+    (5, 'T-NIC-AGA', *T5, 5, 2),
+    (6, 'T-LIM-CEN', *T6, 6, 3),
 ]
+def fine(what, lat, lon):
+    assert not GEOM.occupied(lat, lon), f'{what} is in the occupied area'
+    assert OG.is_land(lat, lon) and OG.coast_dist_m(lat, lon) >= 100, f'{what} is in the sea or on the shore'
+    assert OG.nearest_building_m(lat, lon) <= 30, f'{what} is not on an OSM building centroid'
+
+
+for g in geo[3:]:
+    for la in (g[2], g[4]):
+        for lo in (g[3], g[5]):
+            assert OG.is_land(la, lo), f'geofence {g[0]} corner in the sea'
+for t in trans:
+    fine(f'transformer {t[0]}', t[2], t[3])
 insert('TRANSFORMER', ['TransformerID', 'Name', 'Latitude', 'Longitude', 'GeofenceID', 'ParentTransformerID'], trans, True)
 
 # ---------------- Υποστατικά, κάτοχοι, συμβόλαια, τιμολόγια ----------------
 prem = [
-    (1, 'Λεωφ. Αγλαντζιάς 10', '2108', 35.1450, 33.3900, 'Residential', 2, 1),
-    (2, 'Οδός Αγίου Αντωνίου 5', '1070', 35.1700, 33.3700, 'Residential', 1, 1),
-    (3, 'Οδός Ανεξαρτησίας 20', '3036', 34.6800, 33.0450, 'Residential', 3, 2),   # prosumer, Net Metering
-    (4, 'Λεωφ. Αγλαντζιάς 44', '2108', 35.1420, 33.3950, 'Commercial', 2, 1),
-    (5, 'Οδός Γλάδστωνος 7', '3040', 34.6820, 33.0400, 'Residential', 3, 1),    # χωρίς κάτοχο ακόμα
+    (1, 'Λεωφ. Αγλαντζιάς 10', '2108', *P1, 'Residential', 2, 1),
+    (2, 'Οδός Αγίου Αντωνίου 5', '1070', *P2, 'Residential', 1, 1),
+    (3, 'Οδός Ανεξαρτησίας 20', '3036', *P3, 'Residential', 3, 2),   # prosumer, Net Metering
+    (4, 'Λεωφ. Αγλαντζιάς 44', '2108', *P4, 'Commercial', 2, 1),
+    (5, 'Οδός Γλάδστωνος 7', '3040', *P5, 'Residential', 3, 1),    # χωρίς κάτοχο ακόμα
 ]
+for pr in prem:
+    fine(f'premise {pr[0]}', pr[3], pr[4])
 insert('PREMISE', ['PremiseID', 'Address', 'PostalCode', 'Latitude', 'Longitude', 'UsageType', 'ParishID', 'SchemeID'], prem, True)
 insert('HOLDING', ['UserID', 'PremiseID', 'StartDate', 'EndDate'],
        [(3, 1, '2026-01-01', None), (3, 2, '2026-03-01', None), (4, 3, '2026-01-01', None), (4, 4, '2026-02-01', None)])
@@ -177,11 +226,11 @@ insert('SERVICE_REQUEST', ['RequestID', 'RequestType', 'Description', 'Status', 
 # ---------------- Μετρητές: εγκατεστημένοι από τον tech1, επιβεβαιωμένοι από τον operator ----------------
 #  MeterID, Serial, NetworkID, Firmware, Amps, lat, lon, Status, Model, Comm, Transformer, Premise
 meters = [
-    (1, 'SN-0001', 'EAC-NIC-1001', '1.4.2', 60, 35.1450, 33.3900, 'Active', 1, 1, 4, 1),
-    (2, 'SN-0002', 'EAC-NIC-1002', '1.4.2', 60, 35.1700, 33.3700, 'Active', 1, 1, 5, 2),
-    (3, 'SN-0003', 'EAC-LIM-2001', '2.0.1', 80, 34.6800, 33.0450, 'Active', 2, 3, 6, 3),
-    (4, 'SN-0004', 'EAC-NIC-1003', '2.0.1', 100, 35.1420, 33.3950, 'Active', 2, 2, 4, 4),
-    (5, 'SN-0005', 'EAC-LIM-2002', '1.4.2', 60, 34.6820, 33.0400, 'Pending confirmation', 1, 1, 6, 5),
+    (1, 'SN-0001', 'EAC-NIC-1001', '1.4.2', 60, *P1, 'Active', 1, 1, 4, 1),
+    (2, 'SN-0002', 'EAC-NIC-1002', '1.4.2', 60, *P2, 'Active', 1, 1, 5, 2),
+    (3, 'SN-0003', 'EAC-LIM-2001', '2.0.1', 80, *P3, 'Active', 2, 3, 6, 3),
+    (4, 'SN-0004', 'EAC-NIC-1003', '2.0.1', 100, *P4, 'Active', 2, 2, 4, 4),
+    (5, 'SN-0005', 'EAC-LIM-2002', '1.4.2', 60, *P5, 'Pending confirmation', 1, 1, 6, 5),
 ]
 insert('METER', ['MeterID', 'SerialNumber', 'NetworkID', 'Firmware', 'MaxLoadAmps', 'Latitude', 'Longitude', 'Status', 'ModelID', 'CommTypeID', 'TransformerID'],
        [m[:11] for m in meters], True)

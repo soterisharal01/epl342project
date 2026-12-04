@@ -1,15 +1,47 @@
-# Phase B deliverables (built files)
+# Phase B deliverables: for team review
 
-Built on 2026-11-28 with `python sql/tools/make_zip.py` from branch `task/DOC-6-erdplus-final` (`main` at 17fa9e8 + PR #51: final ER in ERDPlus). Do not edit these files by hand:
-change the sources or `docs/`, then run the script again and replace the three files here.
+**Built 2026-12-03 from `main` at 77e9b0a (PR #56)** with `python sql/tools/make_zip.py`. Do not edit these files by hand:
+change `docs/` or the sources, run the script again, and replace the files here.
+
+**Every member: open the three files, check the list below, and reply in the team chat "agree" or what to change,
+before 4/12 09:00.** Upload to Moodle by 11:00 (deadline 12:00).
+
+## Final files (these are submitted)
 
 | File | What | Where it goes |
 |---|---|---|
-| `12.zip` | `sources/`, `sql/`, `data/`, `docx/` (14.2 MB, 138 files, no `config.php`) | Moodle, by 4/12 11:00 |
-| `MDMS-Cy_User_Manual.docx` | user manual, final ER (ERDPlus) + relational diagram, data dictionary (101 pages) | printed, lab |
-| `MDMS-Cy_Contention_Security_Extension.docx` | contention points, security, extension (26 pages) | printed, lab |
+| `12.zip` | `sources/`, `sql/`, `data/`, `docx/`: 156 files, 6.8 MB, no `config.php` | Moodle |
+| `MDMS-Cy_User_Manual.docx` | Concise user manual, **34 pages** (the same file as `docx/` inside the zip) | Moodle (in the zip) + **printed** for the lab |
+| `MDMS-Cy_Contention_Security_Extension.docx` | Separate document: (a) contention points, (b) security, (c) extension, with indexes and the 10,000-request test (26 pages) | Moodle (in the zip) + **printed** for the lab |
+| `../docs/img/er/erdplus/er-full.png` | The whole ER in one picture: too small on A4, print it on **A3** for the lab (optional) | printed |
 
-Draft: the manual screenshots are from 22/11. After `sharal01` is rebuilt, retake them with `docs/img/manual/shoot.py`
-and rebuild these files.
+## What was checked (2026-12-03)
 
-`.gitignore` ignores `*.zip` and `build/`, so these files were added with `git add -f`.
+- **Zip vs repository:** every file in `sources/`, `sql/` and `data/` is byte-identical to `main`; none missing (154 tracked files + `config.example.php` + 2 docx); no `config.php`, no `__pycache__`.
+- **Database from the zip:** `build_all.py --release --drop` on a member database: 0 errors; `verify_release.sql` 49 OK / 0 FAIL (16.7–17.5 MB of the 27 MB cap, Query Store off, about 88,000 rows, every ready-to-demo scenario); `select.sql` 0 errors; `smoke_site.py` 53 pages, 0 problems. Full test build: **793 OK, 0 FAIL**.
+- **Manual vs the assignment (section V.A):** instructions for use, design choices, extra features, difficulties, final ER diagram, data dictionary, limitations and improvements: all present.
+- **Concise manual vs the full one** (script comparison): all 56 tables, all 323 column rows, all 107 CHECK constraints by name, all PK / unique / default / cascade / trigger lines, all 175 UI labels, and a screenshot for every ★ function (25). Removed from the printout only: screenshots of non-★ pages, the relational diagram (the professor said it is not needed), the "ER in words" text, the full text of CHECK rules (in `sql/create.sql`), the scenario list (in `docs/24-demo-script.md`).
+
+## Review checklist for members
+
+1. Open `MDMS-Cy_User_Manual.docx` in Word: your area's section reads correctly, screenshots are the right pages.
+2. Final ER (section "Final ER diagram"): the three parts are your final ER.
+3. Open `MDMS-Cy_Contention_Security_Extension.docx`: contention, security, extension chapters.
+4. Open `12.zip`: the four folders are there; `sql/create.sql`, `sql/drop.sql`, `sql/import.sql`, `sql/select.sql`, `sql/indexes.sql` exist.
+5. Prefer the full manual? It is kept in `previous/` (v2, about 110 pages): say so before 09:00.
+
+## Earlier versions (kept, not submitted)
+
+| File in `previous/` | What |
+|---|---|
+| `12_2026-11-28.zip` | Zip of 28/11 (before FIX-1..3 follow-ups, DEMO-1, MAP-1, the DSO page fix) |
+| `MDMS-Cy_User_Manual_v1_2026-11-28.docx` | First printed manual (101 pages, screenshots of 22/11, old map) |
+| `MDMS-Cy_User_Manual_v2_full_2026-12-03.docx` | Full manual with new screenshots and the ready-to-demo section (about 110 pages) |
+| `MDMS-Cy_Contention_Security_Extension_2026-11-28.docx` | Separate document of 28/11 (same text; the new build has full-width tables) |
+
+`phase-a/` holds the Phase A hand-in. `.gitignore` ignores `*.zip`, so zips here are added with `git add -f`.
+
+## After the submission
+
+- **Before the lab evaluation (7–8/12):** rebuild `sharal01` and redeploy (`docs/23-release.md`), book the slot with the TA, rehearse with `docs/24-demo-script.md`, rebuild the demo database after the rehearsal.
+- **By Wednesday 10/12:** second submission: the ready-to-demo data (`data/demo/40_ready_to_demo.sql` + the release build, `docs/25-ready-to-demo.md`).

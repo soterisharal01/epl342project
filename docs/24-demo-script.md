@@ -2,23 +2,23 @@
 
 [← Back to the menu](../README.md) · Task: REL-3 in [tasks.md](tasks.md) · Order from [18](18-deliverables-and-timeline.md) · Release steps: [23](23-release.md)
 
-> **Status: script ready, to be rehearsed on 3/12.** Written from the pages and procedures that exist on `main`; it has not been timed with people yet.
+> **Status: script ready, to be rehearsed on 3/12.** Written from the pages and procedures that exist on `main`; it has not been timed with people yet. Since DEMO-1 every step uses the ready scenarios, logins and paste-ready packets of [25](25-ready-to-demo.md).
 
 ## Rules
 
 - Four presenters: **Presenter 1 to 4**. The team fills the names in at the rehearsal. Rule: **everyone presents an area they did not build**, so every member proves they can explain the whole system. If the team has three members, Presenter 4 steps go to Presenters 1 and 2.
 - Everyone must be able to answer questions on every step, not only their own. Any member may be asked anything.
-- Demo address: `https://students.cs.ucy.ac.cy/~sharal01/mdms/` on the clean demo database (built with [23](23-release.md)). Password for all demo users: header of `data/small/00_base.sql`.
+- Demo address: `https://students.cs.ucy.ac.cy/~sharal01/mdms/` on the clean demo database (built with [23](23-release.md)). Password for all demo users: header of `data/small/00_base.sql`. Logins and what to show with each: [25](25-ready-to-demo.md) section "Logins".
 - Two browsers or two profiles (normal and private window) so two roles are logged in at once: switching role takes no time. Log in to all eight roles **before** the demo starts and keep the tabs open (the session lasts the whole demo).
 - A second laptop opened on SSMS with `sql/select.sql` and `sql/perf/before_after.sql` as backup evidence.
 - Keep one sentence ready per step on **which requirement it shows**. Say it first, then click.
 
 ## Before the exam starts (10 minutes before)
 
-1. Clean database: rebuilt after the last rehearsal ([23](23-release.md) steps 3 to 6). The VEE step uses the Pending readings of 20/11, which can be consumed **only once**.
+1. Clean database: rebuilt after the last rehearsal ([23](23-release.md) steps 3 to 6) and `verify_release.sql` says `OK` everywhere (section 6 = the ready scenarios). The VEE step uses the Pending readings of 20/11, the GDPR step the Pre-approved request of `consumer3`, the confirmation step meter `SN-0005`: each can be consumed **only once**.
 2. `smoke_site.py` says `0 problem(s)`.
-3. Tabs open: consumer1, operator, tech1, dso1, tso1, supplier1, aggregator1, admin.
-4. Copy the example JSON packet ([09](09-dso-ingestion-vee.md)) to the clipboard, with a `Meter_Network_ID` of an active meter (look it up in `sql/select.sql` or the DSO page "Πρόσφατα πακέτα").
+3. Tabs open: consumer1 (and prosumer1 if time allows), operator, tech1, dso1, tso1, supplier1, aggregator1, admin.
+4. Have the three packets of [25](25-ready-to-demo.md) ("Packets to paste") in a text file: unknown meter `EAC-GHOST-0001`, unconfirmed meter `EAC-LIM-2002`, valid packet for `EAC-DEMO-PRO1`.
 5. Timer visible to the presenter.
 
 ## Minute by minute
@@ -50,31 +50,32 @@ Login `consumer1`.
 2. "Μετρήσεις": on 3-4/12 the base readings (18-23/11) are a **past** month, so first "Αγορά ιστορικού" for November (shows the paid-history rule and its invoice), then pick 18/11-20/11, "Εμφάνιση". Say: 15-minute import (1.8.0) and export (2.8.0) readings, validated only. "Ιστορικό (αθροίσματα)" shows aggregates: statistics use aggregates, detail only for the entitled.
 3. "Αιτήματα ελέγχου / βλάβης": "Νέο αίτημα", choose a premise and type, "Υποβολή". Say: this request is what the operator turns into a task in step 2.
 4. "Τιμολόγια και πληρωμές": invoices sorted by date (the index from step 8 serves this page).
-5. "Δικαίωμα στη λήθη": "Υποβολή αιτήματος διαγραφής". Say: not an immediate delete; it goes through review, pre-approval and a final admin decision (step 7).
+   Optional, 30 seconds: switch to `prosumer1` ("Μετρήσεις" 18-19/11): shows both **1.8.0 import and 2.8.0 PV export** of a Net Metering prosumer.
+5. "Δικαίωμα στη λήθη": "Υποβολή αιτήματος διαγραφής". Say: not an immediate delete; it goes through review, pre-approval and a final admin decision (step 7). The final decision is shown on the **ready** request of `consumer3`, already pre-approved.
 - Fallback: a submit fails with a message → read it aloud (messages are ours, in Greek), show the same list page, continue. If the request cannot be created, use an existing one from the base data in step 2.
 
 ### 6:00 to 9:00, 2. Operator (Presenter 3), shows III.1 and III.2
 
 Login `operator`.
-1. "Έγκριση τεχνικών": `tech2` is Pending. Say: a technician cannot log in until approved. Press "Έγκριση" for `tech2` only if you want to show the approval; otherwise leave it Pending and say so.
-2. "Εργασίες πεδίου": "Νέα εργασία" from the consumer's request, type Installation, assign `tech1`, "Δημιουργία εργασίας". Say: the task, the status and the log row.
-3. "Αιτήματα GDPR": find the consumer's request, "Έναρξη εξέτασης" then "Προέγκριση" with a comment. Say: stage 2 of 4; every stage is a row in the log.
+1. "Έγκριση τεχνικών": `tech2` is Pending (ready scenario 2a). Open the three documents (ID card, Installer licence, Training certificate), accept each, then press "Έγκριση". Say: approval needs one accepted, valid document of each type (checked in the procedure); a Pending technician can only upload documents.
+2. "Εργασίες πεδίου": "Νέα εργασία" from a request. Two ready options: (a) the request of `consumer2` for the **old meter `SN-DEMO-OLD1`** (14 months old, history over a year), type **Replacement**, assign `tech1`; (b) the request of `consumer1` from step 1, type Installation. Say: the task, the status and the log row. The `tech1` task list already has an Assigned Installation of 8/12 at `Οδός Νέας Εγκατάστασης 8` (use it in step 3).
+3. "Αιτήματα GDPR": find the live request of `consumer1`, "Έναρξη εξέτασης" then "Προέγκριση" with a comment. Say: stage 2 of 4; every stage is a row in the log. Show next to it the request of `consumer3`, which is **already pre-approved** by the same steps (the Admin decides it in step 7).
 - Fallback: task creation refused → read the message; use an existing open task from the base data for step 3.
 
 ### 9:00 to 12:00, 3. Technician and meter confirmation (Presenter 4), shows III.2
 
 Login `tech1`.
 1. "Οι εργασίες μου": open the new task, "Αποδοχή". Say: only the assigned technician can accept (checked in the procedure).
-2. "Εγκατάσταση μετρητή": "Καταχώριση μετρητή" for that premise with a serial and network id from the demo list; add a photo or document if the page offers it. Say: the meter is created as Pending confirmation.
+2. "Εγκατάσταση μετρητή": "Καταχώριση μετρητή" for that premise. Values for the Assigned task at `Οδός Νέας Εγκατάστασης 8`: serial `SN-DEMO-NEW1`, network id `EAC-DEMO-NEW1`, firmware `2.0.1`, 60 A, latitude and longitude of the task premise (task page), model SP-100, NB-IoT, phase L1 ([25](25-ready-to-demo.md)). For the Replacement of `SN-DEMO-OLD1`: `SN-DEMO-NEW2`, `EAC-DEMO-NEW2`, coordinates of that premise, PLC. Say: the meter is created as Pending confirmation; on a Replacement the old meter becomes Retired and its history stays.
 3. "Ολοκλήρωση" of the task.
-4. Switch to `operator`, "Επιβεβαίωση μετρητών": "Επιβεβαίωση". Say: the meter becomes **Active**, and only now may telemetry be matched to it.
-- Fallback: if the install form refuses, use the base meter that is already "Pending confirmation": confirm it as the operator and say the install form was shown before. Do not debug on stage.
+4. Switch to `operator`, "Επιβεβαίωση μετρητών": the **ready pending meter `SN-0005`** (`EAC-LIM-2002`, three documents Pending) is waiting: open its documents, "Επιβεβαίωση". Say: the meter becomes **Active**, and only now may telemetry be matched to it. Packet of `EAC-LIM-2002` pasted **before** the confirmation is refused as "Meter not active", after it is accepted (step 4.1).
+- Fallback: if the install form refuses, skip it and confirm `SN-0005` as the operator (it is ready and needs no form). Do not debug on stage.
 
 ### 12:00 to 17:00, 4. DSO: ingest, VEE, aggregates (Presenter 1), shows III.3
 
 Login `dso1`.
-1. "Εισαγωγή πακέτου": paste the JSON packet, "Αποστολή". Say: the packet is stored first, then matched to an active meter; unknown meters become an event, never lost (show the unmatched packet in "Συμβάντα δικτύου" in ten seconds).
-2. "VEE": period 20/11/2026 00:00 to 21/11/2026 00:00, "Εκτέλεση VEE". Say: Range, Spike, Gap and linear estimate rules come from tables. Result: the spike of 25.4 at 04:00 is **Suspect**, the missing 02:30 reading is **Estimated** (about 2.1) and marked as such.
+1. "Εισαγωγή πακέτου": paste the **unknown-meter** packet (`EAC-GHOST-0001`, [25](25-ready-to-demo.md)), "Αποστολή". Say: the packet is stored first, then matched to an active meter; unknown meters become an event, never lost (show it in "Συμβάντα δικτύου" in ten seconds, next to the recorded ones: `EAC-XXX-9999` unknown and `EAC-LIM-2002` "Meter not active"). Then paste the valid packet for `EAC-DEMO-PRO1`: Accepted, two Pending rows. Optional: the `EAC-LIM-2002` packet (refused while `SN-0005` is Pending, accepted after its confirmation in step 3.4).
+2. "VEE": period 20/11/2026 00:00 to 21/11/2026 00:00, "Εκτέλεση VEE" (the ready bundle of meter 1, `EAC-NIC-1001`). Say: Range, Spike, Gap and linear estimate rules come from tables. Result: the spike of 25.4 at 04:00 is **Suspect**, the missing 02:30 reading is **Estimated** (about 2.1) and marked as such, the 198.5 V at 05:00 raises an Undervoltage event.
 3. "Ύποπτες μετρήσεις": show the suspect row, "Διόρθωση" with a new value. Say: the old value, new value and who changed it are kept; validated rows cannot be updated directly (trigger).
 4. "Aggregates": "Χτίσιμο aggregates ημέρας" for that day, then "Εμφάνιση". Say: raw → VEE → validated → aggregates.
 - Fallback: VEE run says another run is active (53101) → wait 10 seconds and repeat (that is the lock working: show it as a feature). VEE already consumed (rehearsal data) → show the VEE run list and the suspect rows that exist, and explain.
@@ -82,8 +83,8 @@ Login `dso1`.
 ### 17:00 to 21:00, 5. TSO (Presenter 2), shows III.4
 
 Login `tso1`.
-1. "Δέντρο μετασχηματιστών": expand the tree. Say: recursive query from the root; totals per level (leaf, middle, root).
-2. "Τρέχουσα κατάσταση": "Ανανέωση τρέχουσας κατάστασης". Say: sum of import/export of the latest validated readings per transformer, stored in an intermediate table with ancestors updated.
+1. "Δέντρο μετασχηματιστών": expand the tree: `T-ROOT` (L1) → `T-NIC` (L2) → `T-NIC-A` (L3) → leaf `T-NIC-LAKATAMIA` (L4, with meters, among them `SN-DEMO-PRO1`). Say: recursive query from the root; totals per level (leaf, middle, root); each node has its own geofence.
+2. "Τρέχουσα κατάσταση": "Ανανέωση τρέχουσας κατάστασης". Say: sum of import/export of the latest validated readings per transformer, stored in an intermediate table with ancestors updated. The newest validated slot is 20/11 05:45 after the VEE of step 4 (before it: 19/11 23:45 with six meters).
 3. "Load shedding": choose a middle transformer, reason, "Αποστολή εντολής". Say: one order and one command per **active** meter under that node, in one transaction.
 4. "Χάρτης δικτύου": the Leaflet map with geofences. Say: Leaflet is bundled inside the app, no CDN.
 - Fallback: map blank → skip it (it is a bonus) and show the tree totals; state refresh slow → move on, come back at the end.
@@ -97,8 +98,8 @@ Switch to `aggregator1`: "Χαρτοφυλάκια": the portfolio and its premi
 ### 24:00 to 27:00, 7. Admin and GDPR result (Presenter 4), shows III.1.4
 
 Login `admin`.
-1. "Αιτήματα GDPR": the pre-approved request, "Έγκριση" then "Εφαρμογή". Say: final decision by the admin, then anonymisation.
-2. Show what was erased and what was kept: the consumer's account is now `deleted_<id>`, name and e-mail removed, bank accounts removed, **invoices and payments kept**, aggregates kept.
+1. "Αιτήματα GDPR": the ready **Pre-approved request of `consumer3`** (the request of `consumer1` from step 1 is only at stage 2). First "Προεπισκόπηση" in "Διατήρηση δεδομένων": it lists the raw rows older than one month of that consumer's meter. Then "Έγκριση" and "Εφαρμογή". Say: final decision by the admin, then anonymisation.
+2. Show what was erased and what was kept: the account of `consumer3` is now `deleted_<id>`, name and e-mail removed, bank accounts removed, raw and validated readings older than a month purged, **invoices, payments and Day aggregates kept**.
 3. "Αρχείο καταγραφής": the log rows of every GDPR stage and of the demo (who, when, old and new status).
 4. "Διατήρηση δεδομένων": "Προεπισκόπηση" of the retention purge (3 years, or 1 month after a GDPR request).
 - Fallback: apply refused → read the message, show the log and the request list; explain the rule from [07](07-gdpr-and-retention.md).

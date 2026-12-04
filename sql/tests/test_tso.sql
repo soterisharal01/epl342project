@@ -106,7 +106,7 @@ IF (SELECT TOP 1 TransformerID FROM @loc ORDER BY AreaDeg2, TransformerID) = 4
    AND (SELECT TOP 1 Path FROM @loc ORDER BY AreaDeg2, TransformerID) = N'T-ROOT Κύπρος > T-NIC Λευκωσία > T-NIC-AGL'
     PRINT 'OK   locate meter 1 coordinates -> transformer 4 (with Path)' ELSE PRINT 'FAIL locate meter 1';
 DELETE @loc;
-INSERT @loc EXEC sp_tso_locate 8, 34.68, 33.045;   -- μετρητής 3
+INSERT @loc EXEC sp_tso_locate 8, 34.6963, 33.0215;   -- μετρητής 3
 IF (SELECT COUNT(*) FROM @loc) = 1 AND (SELECT TransformerID FROM @loc) = 6 PRINT 'OK   locate meter 3 coordinates -> transformer 6' ELSE PRINT 'FAIL locate meter 3';
 DELETE @loc;
 INSERT @loc EXEC sp_tso_locate 8, 34.705, 33.055;  -- μέσα στο T-TEST-LIM-A1 (το A δεν είναι φύλλο πια)
