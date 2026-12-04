@@ -138,9 +138,12 @@ def shorten_21(text):
                         '## 10. Ready-to-demo logins')
     text = re.sub(r', and the \*\*relational diagram\*\*\s+drawn from `create\.sql` \(task DOC-2\)', '', text)
     text = text.replace('The ER in three readable parts, notation and explanation are in',
-                        'The ER is printed in three readable parts after section 16 (the whole diagram, '
-                        '`docs/img/er/erdplus/er-full.png`, is printed separately on A3); notation and explanation are in')
+                        'The ER is printed in three readable parts after section 16 (the whole diagram: '
+                        '`docx/diagram.png`, in full resolution); notation and explanation are in')
     return re.sub(r'\n{3,}', '\n\n', text)
+
+
+ER_HINT = 'Για καλύτερη ανάλυση του διαγράμματος παρακαλώ δείτε το αρχείο docx/diagram.png'
 
 
 def shorten_22(text):
@@ -156,10 +159,14 @@ def shorten_22(text):
     text = re.sub(r'(?m)^(The same diagram in three parts, easier to read:|Users, geography and billing:|'
                   r'Field work and meters:|Grid, readings and VEE:)\s*$\n?', '', text)   # captions say it; no lone-line pages
 
+    text = re.sub(r'\[er-full\.png\]\(img/er/erdplus/er-full\.png\)', '[docx/diagram.png](diagram.png)', text)
+    text = re.sub(r'(?m)^(- \*\*Whole diagram:\*\*.*)$', r'\1\n\n**' + ER_HINT + '.**', text, count=1)
+
     def er_page(m):                                         # each ER picture on its own page, print copy
         path, size = print_er(m.group(2))
         return f'{PAGE_BREAK}\n\n![{m.group(1)}]({path.replace(os.sep, "/")}){{{size}}}'   # break before only: two in a row = blank page
-    return re.sub(r'!\[([^\]]*)\]\((img/er/erdplus/[^)]+\.png)\)', er_page, text)
+    return re.sub(r'!\[([^\]]*)\]\((img/er/erdplus/[^)]+\.png)\)',
+                  lambda m: er_page(re.match(r'!\[(.*)\]\((.*)\)', f'![{m.group(1)} — {ER_HINT}.]({m.group(2)})')), text)
 
 
 def shorten_20(text):
