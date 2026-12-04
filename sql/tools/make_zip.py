@@ -11,6 +11,7 @@
   data/     small set, large set (.dat) and the generators
   docx/     (a) user manual = docs/21 + 22 (ER) + 20 (data dictionary);
             (b) one separate document = docs/15 + 16 + 17 + 14 (contention, security, extension, indexes/10,000 test)
+            diagram.png = the whole ERDPlus ER in full resolution (docs/img/er/erdplus/er-full.png), named in the manual
 Docs 21 and 22 may not exist yet: missing files are skipped with a warning.
 
 The build REFUSES (exit 2) when config.php, a .env/.key file, or a password-looking assignment would go into the zip.
@@ -258,6 +259,11 @@ def main():
             f = to_docx(parts, title, name, tf)
             if f:
                 entries.append(('docx/' + name, f))
+        er_full = os.path.join(ROOT, 'docs', 'img', 'er', 'erdplus', 'er-full.png')
+        if os.path.isfile(er_full):            # the manual says: «δείτε το αρχείο docx/diagram.png»
+            entries.append(('docx/diagram.png', er_full))
+        else:
+            warn('docs/img/er/erdplus/er-full.png not found: docx/diagram.png will be missing')
 
     problems = safety_scan(entries)
     if problems:
