@@ -9,3 +9,4 @@ The task's PR deletes its row, so finished tasks disappear when merged.
 
 | Task | Branch | Claimed at (UTC) | Plan |
 |---|---|---|---|
+| FIX-4 | task/FIX-4-gdpr-month-recent-days | 2026-12-08 10:20 | GDPR 1 month = current calendar month only; demo readings for every day up to yesterday + today Pending for VEE |
