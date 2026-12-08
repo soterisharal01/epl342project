@@ -445,7 +445,7 @@ BEGIN
 
     DECLARE @cur DATE = DATEFROMPARTS(YEAR(SYSUTCDATETIME()), MONTH(SYSUTCDATETIME()), 1);
     DECLARE @ret INT = (SELECT RawRetentionMonths FROM USER_ACCOUNT WHERE UserID = @UserID);
-    DECLARE @cutoff DATE = DATEADD(MONTH, -@ret, @cur);
+    DECLARE @cutoff DATE = DATEADD(MONTH, 1 - @ret, @cur);
     DECLARE @lastInst DATETIME2 = DATEADD(MICROSECOND, -1, @To);
     DECLARE @m1 DATE = DATEFROMPARTS(YEAR(@From), MONTH(@From), 1);
     DECLARE @m2 DATE = DATEFROMPARTS(YEAR(@lastInst), MONTH(@lastInst), 1);
@@ -556,7 +556,7 @@ BEGIN
     DECLARE @msg NVARCHAR(400);
     IF @MonthTo >= @cur
         THROW 51108, N'Αγοράζονται μόνο προηγούμενοι μήνες· ο τρέχων μήνας είναι δωρεάν και οι μελλοντικοί δεν υπάρχουν.', 1;
-    IF @MonthFrom < DATEADD(MONTH, -@ret, @cur)
+    IF @MonthFrom < DATEADD(MONTH, 1 - @ret, @cur)
         BEGIN SET @msg = CONCAT(N'Ο μήνας ', CONVERT(NVARCHAR(7), @MonthFrom, 23), N' είναι εκτός της περιόδου διατήρησης (', @ret, N' μήνες).'); THROW 51111, @msg, 1; END;
     DECLARE @hs DATE = (SELECT MIN(StartDate) FROM HOLDING
                         WHERE UserID = @UserID AND PremiseID = @PremiseID

@@ -217,8 +217,8 @@ GO
 --   MA: υποστατικό του A από 2025-06-01 (1 μήνας)      MB: υποστατικό του B (36 μήνες)
 --   MN: υποστατικό ΧΩΡΙΣ κάτοχο (εφεδρικά 36 μήνες)
 -- Χρόνοι: t0 = 2023-06-01 (πριν την εγκατάσταση -> εφεδρικά 36), t1 = 2026-10-01, t2 = 2026-11-24 23:45,
---         t3 = 2026-11-25 00:00, t4 = 2026-12-01.   Με @AsOf = 2026-12-25 (όριο 1 μήνα = 2026-11-25, 36 μηνών = 2023-12-25):
---   MA: σβήνονται t0, t1, t2 (3)   MB: μόνο t0 (1)   MN: μόνο t0 (1).
+--         t3 = 2026-11-25 00:00, t4 = 2026-12-01.   Με @AsOf = 2026-12-25 (FIX-4, ημερολογιακοί μήνες: όριο 1 μήνα = 2026-12-01,
+--         36 μηνών = 2024-01-01):   MA: σβήνονται t0, t1, t2, t3 (4)   MB: μόνο t0 (1)   MN: μόνο t0 (1).
 -- Τα βασικά demo (μετρητές 1-4, 18-20/11/2026, 36 μήνες) δεν πρέπει να χαθούν ποτέ.
 -- =====================================================================
 SET NOCOUNT ON;
@@ -296,19 +296,19 @@ IF (SELECT COUNT(*) FROM RAW_READING WHERE MeterID IN (@ma, @mb, @mn)) = 15 AND 
 IF (SELECT RetentionMonths FROM fn_retention_cutoff('2026-12-25') WHERE MeterID = @ma) = 1
    AND (SELECT RetentionMonths FROM fn_retention_cutoff('2026-12-25') WHERE MeterID = @mb) = 36
    AND NOT EXISTS (SELECT 1 FROM fn_retention_cutoff('2026-12-25') WHERE MeterID = @mn)
-   AND (SELECT Cutoff FROM fn_retention_cutoff('2026-12-25') WHERE MeterID = @ma) = '2026-11-25'
+   AND (SELECT Cutoff FROM fn_retention_cutoff('2026-12-25') WHERE MeterID = @ma) = '2026-12-01'
     PRINT 'OK   fn_retention_cutoff: A = 1 month, B = 36, no holder -> no segment' ELSE PRINT 'FAIL fn_retention_cutoff';
 
 -- ---------- Preview ----------
 DECLARE @pv TABLE (MeterID INT, SerialNumber VARCHAR(40), RetentionMonths INT, Cutoff DATETIME2(0),
                    RawToDelete INT, ValidatedToDelete INT, EditsToDelete INT, AsOf DATETIME2(0));
 INSERT @pv EXEC sp_retention_preview 1, '2026-12-25';
-IF EXISTS (SELECT 1 FROM @pv WHERE MeterID = @ma AND RetentionMonths = 1 AND RawToDelete = 2 AND ValidatedToDelete = 2 AND EditsToDelete = 1)
+IF EXISTS (SELECT 1 FROM @pv WHERE MeterID = @ma AND RetentionMonths = 1 AND RawToDelete = 3 AND ValidatedToDelete = 3 AND EditsToDelete = 2)
    AND EXISTS (SELECT 1 FROM @pv WHERE MeterID = @ma AND RetentionMonths = 36 AND RawToDelete = 1 AND ValidatedToDelete = 1 AND EditsToDelete = 0)
    AND EXISTS (SELECT 1 FROM @pv WHERE MeterID = @mb AND RetentionMonths = 36 AND RawToDelete = 1 AND ValidatedToDelete = 1 AND EditsToDelete = 1)
    AND NOT EXISTS (SELECT 1 FROM @pv WHERE MeterID = @mb AND RetentionMonths = 1)
    AND EXISTS (SELECT 1 FROM @pv WHERE MeterID = @mn AND RetentionMonths = 36 AND RawToDelete = 1 AND ValidatedToDelete = 1 AND EditsToDelete = 0)
-    PRINT 'OK   preview @AsOf 2026-12-25: A 2+1 (1 month / fallback), B 1 (36 months), no-holder meter 1' ELSE PRINT 'FAIL preview counts';
+    PRINT 'OK   preview @AsOf 2026-12-25: A 3+1 (1 month = current month / fallback), B 1 (36 months), no-holder meter 1' ELSE PRINT 'FAIL preview counts';
 IF NOT EXISTS (SELECT 1 FROM @pv WHERE MeterID BETWEEN 1 AND 4 AND (RawToDelete > 0 OR ValidatedToDelete > 0))
    AND EXISTS (SELECT 1 FROM @pv WHERE MeterID = 1 AND RetentionMonths = 36)
     PRINT 'OK   preview: base demo meters 1-4 have nothing to delete' ELSE PRINT 'FAIL preview base meters';
@@ -352,17 +352,17 @@ IF EXISTS (SELECT 1 FROM @p1 WHERE RawDeleted = (SELECT SUM(RawToDelete) FROM @p
            AND EditsDeleted = (SELECT SUM(EditsToDelete) FROM @pv) AND RawDeleted >= 5 AND AsOf = '2026-12-25')
     PRINT 'OK   purge result = preview totals (>= 5 raw, 5 validated, 2 edits)' ELSE PRINT 'FAIL purge result vs preview';
 IF (SELECT CAST(SESSION_CONTEXT(N'mdms_purge') AS INT)) = 0 PRINT 'OK   session flag back to 0 after purge (2)' ELSE PRINT 'FAIL session flag not reset (2)';
-IF (SELECT COUNT(*) FROM RAW_READING WHERE MeterID = @ma) = 2 AND (SELECT COUNT(*) FROM VALIDATED_READING WHERE MeterID = @ma) = 2
-   AND NOT EXISTS (SELECT 1 FROM RAW_READING WHERE MeterID = @ma AND IntervalStart < '2026-11-25')
-   AND NOT EXISTS (SELECT 1 FROM VALIDATED_READING WHERE MeterID = @ma AND IntervalStart < '2026-11-25')
-    PRINT 'OK   consumer with RawRetentionMonths = 1: only rows from 2026-11-25 on remain (cutoff itself kept)' ELSE PRINT 'FAIL A purge';
+IF (SELECT COUNT(*) FROM RAW_READING WHERE MeterID = @ma) = 1 AND (SELECT COUNT(*) FROM VALIDATED_READING WHERE MeterID = @ma) = 1
+   AND NOT EXISTS (SELECT 1 FROM RAW_READING WHERE MeterID = @ma AND IntervalStart < '2026-12-01')
+   AND NOT EXISTS (SELECT 1 FROM VALIDATED_READING WHERE MeterID = @ma AND IntervalStart < '2026-12-01')
+    PRINT 'OK   consumer with RawRetentionMonths = 1: only the current month (from 2026-12-01) remains' ELSE PRINT 'FAIL A purge';
 IF (SELECT COUNT(*) FROM RAW_READING WHERE MeterID = @mb) = 4 AND (SELECT COUNT(*) FROM VALIDATED_READING WHERE MeterID = @mb) = 4
    AND NOT EXISTS (SELECT 1 FROM RAW_READING WHERE MeterID = @mb AND IntervalStart = '2023-06-01')
    AND EXISTS (SELECT 1 FROM RAW_READING WHERE MeterID = @mb AND IntervalStart = '2026-10-01')
     PRINT 'OK   36-month consumer keeps 2026-10-01 rows (only the pre-installation 2023 row went)' ELSE PRINT 'FAIL B purge';
 IF (SELECT COUNT(*) FROM RAW_READING WHERE MeterID = @mn) = 4 AND (SELECT COUNT(*) FROM VALIDATED_READING WHERE MeterID = @mn) = 4
     PRINT 'OK   premise without holder: 36-month fallback' ELSE PRINT 'FAIL fallback purge';
-IF (SELECT COUNT(*) FROM READING_EDIT WHERE MeterID = @ma) = 1 AND EXISTS (SELECT 1 FROM READING_EDIT WHERE MeterID = @ma AND IntervalStart = '2026-11-25')
+IF (SELECT COUNT(*) FROM READING_EDIT WHERE MeterID = @ma) = 0
    AND (SELECT COUNT(*) FROM READING_EDIT WHERE MeterID = @mb) = 1 AND EXISTS (SELECT 1 FROM READING_EDIT WHERE MeterID = @mb AND IntervalStart = '2026-10-01')
     PRINT 'OK   READING_EDIT rows of purged readings deleted, others kept' ELSE PRINT 'FAIL READING_EDIT purge';
 IF (SELECT COUNT(*) FROM RAW_READING WHERE MeterID BETWEEN 1 AND 4) = @baseRaw AND (SELECT COUNT(*) FROM VALIDATED_READING WHERE MeterID BETWEEN 1 AND 4) = @baseVal

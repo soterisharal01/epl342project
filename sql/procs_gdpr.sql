@@ -213,7 +213,8 @@ GO
 --    ΔΙΑΓΡΑΦΟΝΤΑΙ/ΑΝΩΝΥΜΟΠΟΙΟΥΝΤΑΙ: στοιχεία USER_ACCOUNT, κανάλια ειδοποίησης,
 --      όρια κατανάλωσης (απενεργοποίηση), τραπεζικοί λογαριασμοί + ACCOUNT_FOR.
 --    ΜΕΝΟΥΝ: INVOICE, PAYMENT (με BankAccountID = NULL), HOLDING, SUPPLY_CONTRACT, μετρήσεις/aggregates.
---    RawRetentionMonths = 1: τις ωμές μετρήσεις > 1 μήνα τις σβήνει αμέσως η αυτόματη εκκαθάριση στο τέλος.
+--    RawRetentionMonths = 1: μένουν ΜΟΝΟ οι 15λεπτες μετρήσεις του τρέχοντος ημερολογιακού μήνα· όσες είναι πριν από
+--      την 1η του μήνα τις σβήνει αμέσως η εκκαθάριση στο τέλος (FIX-4). Τα Day/Month aggregates μένουν.
 --    Αίτημα 'Retention': ΜΟΝΟ RawRetentionMonths = 1 + εκκαθάριση· ο λογαριασμός μένει ενεργός.
 --    Το AUDIT_LOG παίρνει μόνο αριθμούς και IDs, ποτέ τα προσωπικά δεδομένα.
 -- ---------------------------------------------------------------------
@@ -226,7 +227,8 @@ GO
 -- (και 51402 όταν ο χρήστης δεν είναι Admin, από το sp_gdpr_assert_role)
 --
 -- ΚΑΝΟΝΑΣ: ωμές και επικυρωμένες μετρήσεις (RAW_READING, VALIDATED_READING) κρατιούνται
--- RawRetentionMonths μήνες (36, ή 1 μετά από εφαρμοσμένο αίτημα GDPR) του καταναλωτή που
+-- RawRetentionMonths ΗΜΕΡΟΛΟΓΙΑΚΟΥΣ μήνες: ο τρέχων μήνας + οι N-1 προηγούμενοι (FIX-4· 36, ή 1 = μόνο ο τρέχων
+-- μήνας μετά από εφαρμοσμένο αίτημα GDPR) του καταναλωτή που
 -- ΚΡΑΤΟΥΣΕ το υποστατικό ΤΗΝ ΩΡΑ ΤΗΣ ΜΕΤΡΗΣΗΣ:
 --   μετρητής --METER_INSTALLATION(InstalledAt..RemovedAt)--> υποστατικό --HOLDING(StartDate..EndDate)--> καταναλωτής.
 --   * Το παράθυρο κατοχής/εγκατάστασης δίνεται από τη fn_retention_cutoff (τμήματα χρόνου ανά μετρητή).
@@ -247,7 +249,7 @@ AS RETURN
 (
     SELECT i.MeterID, s.SegFrom, s.SegTo, h.UserID,
            u.RawRetentionMonths AS RetentionMonths,
-           DATEADD(MONTH, -u.RawRetentionMonths, @AsOf) AS Cutoff
+           DATEADD(MONTH, 1 - u.RawRetentionMonths, CAST(DATEFROMPARTS(YEAR(@AsOf), MONTH(@AsOf), 1) AS DATETIME2(0))) AS Cutoff
     FROM METER_INSTALLATION i
     JOIN HOLDING h ON h.PremiseID = i.PremiseID
     JOIN USER_ACCOUNT u ON u.UserID = h.UserID
@@ -299,7 +301,9 @@ BEGIN
                             UserID INT NOT NULL, RetentionMonths TINYINT NOT NULL, Cutoff DATETIME2(0) NOT NULL,
                             INDEX ix_seg (MeterID, SegFrom));
         INSERT @seg SELECT MeterID, SegFrom, SegTo, UserID, RetentionMonths, Cutoff FROM fn_retention_cutoff(@asof0);
-        DECLARE @minCutoff DATETIME2(0) = DATEADD(MONTH, -1, @asof0);   -- ο μικρότερος δυνατός χρόνος διατήρησης
+        -- FIX-4: N μήνες διατήρησης = ο τρέχων ημερολογιακός μήνας + οι N-1 προηγούμενοι (1 μήνας = μόνο ο τρέχων μήνας).
+        DECLARE @m0 DATETIME2(0) = CAST(DATEFROMPARTS(YEAR(@asof0), MONTH(@asof0), 1) AS DATETIME2(0));
+        DECLARE @minCutoff DATETIME2(0) = @m0;   -- ο μικρότερος δυνατός χρόνος διατήρησης (1 μήνας)
 
         DECLARE @keep TABLE (MeterID INT NOT NULL, ObisCode VARCHAR(20) NOT NULL, Day DATE NOT NULL,
                              PRIMARY KEY (MeterID, ObisCode, Day));
@@ -324,14 +328,14 @@ BEGIN
         ), del AS (
             SELECT MeterID, Months, SUM(Raw) AS RawToDelete, SUM(Val) AS ValidatedToDelete, SUM(Ed) AS EditsToDelete
             FROM m
-            WHERE IntervalStart < DATEADD(MONTH, -Months, @asof0)
+            WHERE IntervalStart < DATEADD(MONTH, 1 - Months, @m0)
             GROUP BY MeterID, Months
         )
-        SELECT mt.MeterID, mt.SerialNumber, d.Months AS RetentionMonths, DATEADD(MONTH, -d.Months, @asof0) AS Cutoff,
+        SELECT mt.MeterID, mt.SerialNumber, d.Months AS RetentionMonths, DATEADD(MONTH, 1 - d.Months, @m0) AS Cutoff,
                d.RawToDelete, d.ValidatedToDelete, d.EditsToDelete, @asof0 AS AsOf
         FROM del d JOIN METER mt ON mt.MeterID = d.MeterID
         UNION ALL
-        SELECT mt.MeterID, mt.SerialNumber, cur.Months, DATEADD(MONTH, -cur.Months, @asof0), 0, 0, 0, @asof0
+        SELECT mt.MeterID, mt.SerialNumber, cur.Months, DATEADD(MONTH, 1 - cur.Months, @m0), 0, 0, 0, @asof0
         FROM METER mt
         CROSS APPLY (SELECT COALESCE((SELECT MAX(sg.RetentionMonths) FROM @seg sg
                                       WHERE sg.MeterID = mt.MeterID AND @asof0 >= sg.SegFrom AND @asof0 < sg.SegTo), 36) AS Months) cur
@@ -376,7 +380,8 @@ BEGIN
         DECLARE @seg TABLE (MeterID INT NOT NULL, SegFrom DATETIME2(0) NOT NULL, SegTo DATETIME2(0) NOT NULL,
                             RetentionMonths TINYINT NOT NULL, INDEX ix_seg (MeterID, SegFrom));
         INSERT @seg SELECT MeterID, SegFrom, SegTo, RetentionMonths FROM fn_retention_cutoff(@asof0);
-        DECLARE @minCutoff DATETIME2(0) = DATEADD(MONTH, -1, @asof0);
+        DECLARE @m0 DATETIME2(0) = CAST(DATEFROMPARTS(YEAR(@asof0), MONTH(@asof0), 1) AS DATETIME2(0));   -- FIX-4
+        DECLARE @minCutoff DATETIME2(0) = @m0;
         DECLARE @batch INT = 5000, @n INT, @nRaw INT = 0, @nVal INT = 0, @nEd INT = 0;
         -- Ημέρες χωρίς ακόμη Day aggregate: δεν σβήνεται τίποτα τους (fn_retention_unaggregated_days).
         CREATE TABLE #rp_keep (MeterID INT NOT NULL, ObisCode VARCHAR(20) NOT NULL, Day DATE NOT NULL,
@@ -390,8 +395,8 @@ BEGIN
             BEGIN TRAN;
             DELETE TOP (@batch) e FROM READING_EDIT e
             WHERE e.IntervalStart < @minCutoff
-              AND e.IntervalStart < DATEADD(MONTH, -COALESCE((SELECT MAX(sg.RetentionMonths) FROM @seg sg
-                    WHERE sg.MeterID = e.MeterID AND e.IntervalStart >= sg.SegFrom AND e.IntervalStart < sg.SegTo), 36), @asof0)
+              AND e.IntervalStart < DATEADD(MONTH, 1 - COALESCE((SELECT MAX(sg.RetentionMonths) FROM @seg sg
+                    WHERE sg.MeterID = e.MeterID AND e.IntervalStart >= sg.SegFrom AND e.IntervalStart < sg.SegTo), 36), @m0)
               AND NOT EXISTS (SELECT 1 FROM #rp_keep kp WHERE kp.MeterID = e.MeterID AND kp.ObisCode = e.ObisCode
                                                           AND kp.Day = CAST(e.IntervalStart AS DATE));
             SET @n = @@ROWCOUNT;
@@ -404,8 +409,8 @@ BEGIN
             BEGIN TRAN;
             DELETE TOP (@batch) v FROM VALIDATED_READING v
             WHERE v.IntervalStart < @minCutoff
-              AND v.IntervalStart < DATEADD(MONTH, -COALESCE((SELECT MAX(sg.RetentionMonths) FROM @seg sg
-                    WHERE sg.MeterID = v.MeterID AND v.IntervalStart >= sg.SegFrom AND v.IntervalStart < sg.SegTo), 36), @asof0)
+              AND v.IntervalStart < DATEADD(MONTH, 1 - COALESCE((SELECT MAX(sg.RetentionMonths) FROM @seg sg
+                    WHERE sg.MeterID = v.MeterID AND v.IntervalStart >= sg.SegFrom AND v.IntervalStart < sg.SegTo), 36), @m0)
               AND NOT EXISTS (SELECT 1 FROM #rp_keep kp WHERE kp.MeterID = v.MeterID AND kp.ObisCode = v.ObisCode
                                                           AND kp.Day = CAST(v.IntervalStart AS DATE));
             SET @n = @@ROWCOUNT;
@@ -418,8 +423,8 @@ BEGIN
             BEGIN TRAN;
             DELETE TOP (@batch) r FROM RAW_READING r
             WHERE r.IntervalStart < @minCutoff
-              AND r.IntervalStart < DATEADD(MONTH, -COALESCE((SELECT MAX(sg.RetentionMonths) FROM @seg sg
-                    WHERE sg.MeterID = r.MeterID AND r.IntervalStart >= sg.SegFrom AND r.IntervalStart < sg.SegTo), 36), @asof0)
+              AND r.IntervalStart < DATEADD(MONTH, 1 - COALESCE((SELECT MAX(sg.RetentionMonths) FROM @seg sg
+                    WHERE sg.MeterID = r.MeterID AND r.IntervalStart >= sg.SegFrom AND r.IntervalStart < sg.SegTo), 36), @m0)
               AND NOT EXISTS (SELECT 1 FROM #rp_keep kp WHERE kp.MeterID = r.MeterID AND kp.ObisCode = r.ObisCode
                                                           AND kp.Day = CAST(r.IntervalStart AS DATE));
             SET @n = @@ROWCOUNT;

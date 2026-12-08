@@ -38,6 +38,8 @@ def ordered_files(drop, tests, release=False):
         files.append(p('sql', 'import.sql'))
         # DEMO-1: ready-to-demo state for the exam (prosumer, GDPR request, old meter, ...), see docs/25-ready-to-demo.md
         files.append(p('data', 'demo', '40_ready_to_demo.sql'))
+        # FIX-4: readings for every day up to yesterday + today's Pending for VEE (dates relative to the build time)
+        files.append(p('data', 'demo', '45_recent_days.sql'))
         return [f for f in files if os.path.isfile(f)]
     files += sorted(glob.glob(p('data', 'small', '[0-9][0-9]_*.sql')))
     if tests:
