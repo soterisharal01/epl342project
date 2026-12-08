@@ -56,9 +56,30 @@ function redirect(string $path): void
     exit;
 }
 
+// FIX-4: το προφίλ διαβάζεται ΦΡΕΣΚΟ από τη βάση μία φορά ανά σελίδα (κατάσταση λογαριασμού, έγκριση τεχνικού).
+// false = η βάση δεν απάντησε (τότε δεν αποσυνδέουμε κανέναν), [] = ο χρήστης δεν υπάρχει πια.
+function fresh_profile()
+{
+    static $p = null;
+    if ($p === null) {
+        $rows = call_proc('sp_user_get_profile', [uid()]);
+        $p = ($rows === false) ? false : ($rows[0] ?? []);
+    }
+    return $p;
+}
+
 function require_login(): void
 {
     if (!current_user()) {
+        redirect('index.php');
+    }
+    // FIX-4: ένα ανοιχτό session κλείνει αμέσως αν ο λογαριασμός δεν είναι πια ενεργός
+    // (π.χ. εφαρμόστηκε αίτημα διαγραφής GDPR ή ο Admin τον έθεσε σε αναστολή), όχι μόνο στο επόμενο login.
+    $p = fresh_profile();
+    if ($p !== false && (($p['AccountStatus'] ?? null) !== 'Active')) {
+        $_SESSION = [];
+        session_regenerate_id(true);
+        flash('Ο λογαριασμός σας δεν είναι πλέον ενεργός. Έγινε αποσύνδεση.', 'error');
         redirect('index.php');
     }
 }
@@ -90,8 +111,8 @@ function technician_limited(): bool
     }
     static $status = null;
     if ($status === null) {
-        $rows = call_proc('sp_user_get_profile', [uid()]);
-        $status = ($rows && isset($rows[0]['ApprovalStatus'])) ? (string)$rows[0]['ApprovalStatus'] : 'Pending';
+        $p = fresh_profile();
+        $status = ($p && isset($p['ApprovalStatus'])) ? (string)$p['ApprovalStatus'] : 'Pending';
         $_SESSION['user']['ApprovalStatus'] = $status;
     }
     return $status !== 'Approved';

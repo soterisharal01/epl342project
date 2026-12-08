@@ -66,18 +66,27 @@ if ($qlat !== '' && $qlon !== '') {
 ?>
 <h2>Νέος μετασχηματιστής</h2>
 <p>Ο γεωφράκτης του πρέπει να είναι μέσα σε αυτόν του γονέα και ο γονέας να μην έχει μετρητές. Χωρίς γονέα μόνο για την πρώτη ρίζα.</p>
-<form method="post" class="box">
+<p class="muted">Σε κάθε πεδίο φαίνεται ένα παράδειγμα (νέα περιοχή L1 κάτω από τη ρίζα 1). Με <kbd>Tab</kbd> σε κενό πεδίο συμπληρώνεται το παράδειγμα.</p>
+<form method="post" class="box" id="add-transformer">
   <?= csrf_field() ?>
   <input type="hidden" name="action" value="add">
-  <label>Όνομα <input name="name" required maxlength="50"></label>
-  <label>Γεωγραφικό πλάτος <input name="lat" required inputmode="decimal"></label>
-  <label>Γεωγραφικό μήκος <input name="lon" required inputmode="decimal"></label>
-  <label>Κωδικός γονέα (κενό = ρίζα) <input name="parent" inputmode="numeric" pattern="[0-9]*"></label>
-  <label>Όνομα γεωφράκτη <input name="gname" required maxlength="100"></label>
-  <label>Ελάχιστο πλάτος <input name="minlat" required inputmode="decimal"></label>
-  <label>Ελάχιστο μήκος <input name="minlon" required inputmode="decimal"></label>
-  <label>Μέγιστο πλάτος <input name="maxlat" required inputmode="decimal"></label>
-  <label>Μέγιστο μήκος <input name="maxlon" required inputmode="decimal"></label>
+  <label>Όνομα <input name="name" required maxlength="50" placeholder="T-TRO Τρόοδος"></label>
+  <label>Γεωγραφικό πλάτος <input name="lat" required inputmode="decimal" placeholder="34.9411"></label>
+  <label>Γεωγραφικό μήκος <input name="lon" required inputmode="decimal" placeholder="32.8633"></label>
+  <label>Κωδικός γονέα (κενό = ρίζα) <input name="parent" inputmode="numeric" pattern="[0-9]*" placeholder="1"></label>
+  <label>Όνομα γεωφράκτη <input name="gname" required maxlength="100" placeholder="Περιοχή Τροόδους"></label>
+  <label>Ελάχιστο πλάτος <input name="minlat" required inputmode="decimal" placeholder="34.88"></label>
+  <label>Ελάχιστο μήκος <input name="minlon" required inputmode="decimal" placeholder="32.80"></label>
+  <label>Μέγιστο πλάτος <input name="maxlat" required inputmode="decimal" placeholder="35.00"></label>
+  <label>Μέγιστο μήκος <input name="maxlon" required inputmode="decimal" placeholder="32.98"></label>
   <button type="submit">Προσθήκη</button>
 </form>
+<script>
+// Tab σε κενό πεδίο: συμπλήρωση με το παράδειγμα (placeholder). Ό,τι γράψει ο χρήστης μένει όπως είναι.
+document.querySelectorAll('#add-transformer input[placeholder]').forEach(function (el) {
+  el.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab' && !e.shiftKey && el.value === '') { el.value = el.placeholder; }
+  });
+});
+</script>
 <?php page_footer();
