@@ -10,10 +10,17 @@ before 4/12 09:00.** Upload to Moodle by 11:00 (deadline 12:00).
 
 | File | What | Where it goes |
 |---|---|---|
-| `12.zip` | `sources/`, `sql/`, `data/`, `docx/`: 156 files, 6.8 MB, no `config.php` | Moodle |
+| `12.zip` | `sources/`, `sql/`, `data/`, `docx/`: 157 files, 10.2 MB, no `config.php`; `docx/diagram.png` = the whole ER in full resolution | Moodle |
 | `MDMS-Cy_User_Manual.docx` | Concise user manual, **34 pages** (the same file as `docx/` inside the zip) | Moodle (in the zip) + **printed** for the lab |
 | `MDMS-Cy_Contention_Security_Extension.docx` | Separate document: (a) contention points, (b) security, (c) extension, with indexes and the 10,000-request test (26 pages) | Moodle (in the zip) + **printed** for the lab |
-| `../docs/img/er/erdplus/er-full.png` | The whole ER in one picture: too small on A4, print it on **A3** for the lab (optional) | printed |
+| `docx/diagram.png` (in the zip) | The whole ERDPlus ER in full resolution (`docs/img/er/erdplus/er-full.png`, unchanged). Under every ER picture the manual says «Για καλύτερη ανάλυση του διαγράμματος παρακαλώ δείτε το αρχείο docx/diagram.png» | Moodle (in the zip) |
+
+## Change of 2026-12-04
+
+The printed ER in the manual is hard to read, so the zip now also carries the whole ER as `docx/diagram.png` (full resolution),
+and the manual points to it: one bold line under "Whole diagram" and the same sentence in the caption of each of the three ER
+pages. Only those lines of the manual changed (still 34 pages); every other file in the zip is byte-identical to the build of
+2026-12-03. `make_zip.py` and `manual_concise.py` now produce the same result on the next build.
 
 ## What was checked (2026-12-03)
 
