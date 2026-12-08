@@ -13,6 +13,7 @@ SELECT CASE WHEN actual_state_desc = 'OFF' THEN 'OK query store off' ELSE 'FAIL 
 FROM sys.database_query_store_options;
 
 -- 3. Row counts: expected = rows of the large set (docs/13-data-sets.md) + the rows data/demo/40_ready_to_demo.sql adds with IDs >= 100000
+--    (the rows of data/demo/45_recent_days.sql depend on the build date and are left out here; section 7 checks them)
 --    (DEMO-1: +2 users, +4 premises, +3 meters, +6 invoices, +4 payments, +3,072 raw and validated rows, +446 meter aggregates, +31 packets).
 SELECT t.Name, t.Expected, t.Actual, CASE WHEN t.Actual = t.Expected THEN 'OK' ELSE 'FAIL' END AS Verdict
 FROM (
@@ -21,10 +22,10 @@ FROM (
   SELECT 'METER (large)' AS Name, 1003 AS Expected, (SELECT COUNT(*) FROM METER WHERE MeterID >= 100000) AS Actual UNION ALL
   SELECT 'INVOICE (large)' AS Name, 2406 AS Expected, (SELECT COUNT(*) FROM INVOICE WHERE InvoiceID >= 100000) AS Actual UNION ALL
   SELECT 'PAYMENT (large)' AS Name, 1604 AS Expected, (SELECT COUNT(*) FROM PAYMENT WHERE PaymentID >= 100000) AS Actual UNION ALL
-  SELECT 'RAW_READING (large meters)' AS Name, 33984 AS Expected, (SELECT COUNT(*) FROM RAW_READING WHERE MeterID >= 100000) AS Actual UNION ALL
-  SELECT 'VALIDATED_READING (large)' AS Name, 33984 AS Expected, (SELECT COUNT(*) FROM VALIDATED_READING WHERE MeterID >= 100000) AS Actual UNION ALL
-  SELECT 'METER_AGGREGATE (large)' AS Name, 768 AS Expected, (SELECT COUNT(*) FROM METER_AGGREGATE WHERE MeterID >= 100000) AS Actual UNION ALL
-  SELECT 'TELEMETRY_PACKET (large)' AS Name, 311 AS Expected, (SELECT COUNT(*) FROM TELEMETRY_PACKET WHERE PacketID >= 100000) AS Actual UNION ALL
+  SELECT 'RAW_READING (large meters)' AS Name, 33984 AS Expected, (SELECT COUNT(*) FROM RAW_READING WHERE MeterID >= 100000 AND NOT (MeterID = (SELECT MeterID FROM METER WHERE SerialNumber = 'SN-DEMO-PRO1') AND IntervalStart >= '2026-11-20')) AS Actual UNION ALL
+  SELECT 'VALIDATED_READING (large)' AS Name, 33984 AS Expected, (SELECT COUNT(*) FROM VALIDATED_READING WHERE MeterID >= 100000 AND NOT (MeterID = (SELECT MeterID FROM METER WHERE SerialNumber = 'SN-DEMO-PRO1') AND IntervalStart >= '2026-11-20')) AS Actual UNION ALL
+  SELECT 'METER_AGGREGATE (large)' AS Name, 768 AS Expected, (SELECT COUNT(*) FROM METER_AGGREGATE WHERE MeterID >= 100000 AND NOT (PeriodStart >= '2026-11-20' OR (PeriodType = 'Month' AND PeriodStart = '2026-11-01'))) AS Actual UNION ALL
+  SELECT 'TELEMETRY_PACKET (large)' AS Name, 311 AS Expected, (SELECT COUNT(*) FROM TELEMETRY_PACKET WHERE PacketID >= 100000 AND NOT (MeterID IN (SELECT MeterID FROM METER WHERE SerialNumber IN ('SN-0001', 'SN-0002', 'SN-0003', 'SN-0004', 'SN-DEMO-PRO1')) AND TransmissionTimestamp >= '2026-11-20 06:00' AND RawPayload LIKE N'{"id":%')) AS Actual UNION ALL
   SELECT 'Base users (UserID < 1000)' AS Name, 10 AS Expected, (SELECT COUNT(*) FROM USER_ACCOUNT WHERE UserID < 1000) AS Actual
 ) AS t;
 
@@ -125,3 +126,32 @@ FROM (
          (SELECT COUNT(DISTINCT v.MeterID) FROM VALIDATED_READING v
            WHERE v.ObisCode IN ('1.8.0', '2.8.0') AND v.IntervalStart = (SELECT MAX(IntervalStart) FROM VALIDATED_READING WHERE ObisCode IN ('1.8.0', '2.8.0'))), 3
 ) AS x;
+
+-- 7. FIX-4 (data/demo/45_recent_days.sql): readings for every day up to yesterday, today's Pending for VEE,
+--    aggregates up to yesterday, and the calendar-month retention rule (1 month = the current month only).
+SELECT t.Name, t.Verdict FROM (
+  SELECT 'consumer1 SN-0001: validated 15-min for yesterday (96)' AS Name,
+         CASE WHEN (SELECT COUNT(*) FROM VALIDATED_READING v JOIN METER m ON m.MeterID = v.MeterID
+                    WHERE m.SerialNumber = 'SN-0001' AND v.ObisCode = '1.8.0'
+                      AND CAST(v.IntervalStart AS DATE) = DATEADD(DAY, -1, CAST(SYSUTCDATETIME() AS DATE))) = 96
+              THEN 'OK' ELSE 'FAIL (rebuild today: dates are relative to the build)' END AS Verdict UNION ALL
+  SELECT 'Day aggregate for yesterday (SN-0001, 1.8.0)',
+         CASE WHEN EXISTS (SELECT 1 FROM METER_AGGREGATE a JOIN METER m ON m.MeterID = a.MeterID
+                           WHERE m.SerialNumber = 'SN-0001' AND a.ObisCode = '1.8.0' AND a.PeriodType = 'Day'
+                             AND a.PeriodStart = DATEADD(DAY, -1, CAST(SYSUTCDATETIME() AS DATE))) THEN 'OK' ELSE 'FAIL' END UNION ALL
+  -- SN-0001..4: November closes only after the 20/11 VEE scenario is run and aggregates are built (a month closes when
+  -- all its days are validated). The prosumer has no pending day, so its November is closed by the build.
+  SELECT 'Month aggregate November 2026 (SN-DEMO-PRO1)',
+         CASE WHEN EXISTS (SELECT 1 FROM METER_AGGREGATE a JOIN METER m ON m.MeterID = a.MeterID
+                           WHERE m.SerialNumber = 'SN-DEMO-PRO1' AND a.PeriodType = 'Month' AND a.PeriodStart = '2026-11-01') THEN 'OK' ELSE 'FAIL' END UNION ALL
+  SELECT 'Pending readings today for a live VEE',
+         CASE WHEN EXISTS (SELECT 1 FROM RAW_READING WHERE VeeStatus = 'Pending' AND IntervalStart >= CAST(SYSUTCDATETIME() AS DATE))
+              OR DATEPART(HOUR, SYSUTCDATETIME()) = 0 THEN 'OK' ELSE 'FAIL' END UNION ALL
+  SELECT '20/11 VEE scenario still Pending (SN-0001 00:00-05:45)',
+         CASE WHEN EXISTS (SELECT 1 FROM RAW_READING r JOIN METER m ON m.MeterID = r.MeterID
+                           WHERE m.SerialNumber = 'SN-0001' AND r.VeeStatus = 'Pending' AND r.IntervalStart = '2026-11-20 04:00') THEN 'OK' ELSE 'FAIL' END UNION ALL
+  SELECT 'Retention 1 month = current month only (fn_retention_cutoff)',
+         CASE WHEN NOT EXISTS (SELECT 1 FROM fn_retention_cutoff(SYSUTCDATETIME()) WHERE RetentionMonths = 1
+                               AND Cutoff <> CAST(DATEFROMPARTS(YEAR(SYSUTCDATETIME()), MONTH(SYSUTCDATETIME()), 1) AS DATETIME2(0)))
+              THEN 'OK' ELSE 'FAIL' END
+) t;
